@@ -1,0 +1,23 @@
+.coming-soon-container {
+    text-align: center;
+    padding: 50px 20px;
+    font-family: Arial, sans-serif;
+    background-color: #f9f9f9;
+}
+
+.coming-soon-banner {
+    width: 100%;
+    max-height: 300px;
+    object-fit: cover;
+    margin-bottom: 30px;
+}
+
+.coming-soon-message {
+    font-size: 2.5rem;
+    color: #333;
+}
+
+.coming-soon-subtext {
+    font-size: 1.2rem;
+    color: #666;
+}
