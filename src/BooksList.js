@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { GET_BOOKS } from './queries';
 import './BooksList.css';
@@ -11,6 +12,14 @@ function BooksList() {
 
   return (
     <div>
+
+        {/* Header with Register/Log In */}
+        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '1rem' }}>
+            <Link to="/login" style={{ textDecoration: 'none', fontWeight: 'bold', color: '#6200ea' }}>
+                Register / Log In
+            </Link>
+        </div>
+
          {/* Banner Image */}
       <img src="banner.jpg" alt="Banner" className="banner-image"/>
 
@@ -18,19 +27,23 @@ function BooksList() {
       {/* Books Grid */}
       <div className="books-grid">
         {data.getBooks.map((book) => (
-          <div key={book.book_id} className="book-card">
-            
-            <h3>{book.book_name}</h3>
-            <img src={`${book.book_id}.jpg`} alt="Book" className="book-image"/>
-            {/* <p><strong>Description:</strong> {book.book_descr}</p> */}
-            <p><strong>Author:</strong> {book.author_name}</p>
-            <p><strong>Owner:</strong> {book.owner ? book.owner.member_name : 'No owner'}</p>
-           
-            {/* Borrower or Holding Member */}
-            
-            <p><strong>{book.borrower ? 'Borrower:' : 'Holding Member:'}</strong>{book.borrower ? book.borrower.member_name : book.holding_member.member_name}</p>
-            
-          </div>
+            <div key={book.bookId} className="book-card">
+
+                <h3>{book.bookName}</h3>
+                <img src={`${book.bookId}.jpg`} alt="Book" className="book-image"/>
+                {/* <p><strong>Description:</strong> {book.book_descr}</p> */}
+                <p><strong>Author:</strong> {book.authorName}</p>
+                <p><strong>Owner:</strong> {book.owner ? book.owner.memberName : 'No owner'}</p>
+
+                {/* Borrower or Holding Member */}
+
+                <p><strong>{book.borrower ? 'Borrower:' : 'Holding Member:'}</strong>
+                    {book.borrower
+                        ? book.borrower.memberName
+                        : book.holdingMember?.memberName || 'No holder'}
+                </p>
+
+            </div>
         ))}
       </div>
     </div>

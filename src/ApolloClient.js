@@ -1,8 +1,17 @@
 
-import { ApolloClient, InMemoryCache, ApolloProvider } from '@apollo/client';
+import { ApolloClient, InMemoryCache, ApolloProvider, createHttpLink } from '@apollo/client';
+
+const httpLink = createHttpLink({
+  uri: process.env.REACT_APP_GRAPHQL_URI,
+  //credentials: 'include', // ✅ required for CORS with credentials
+  headers: {
+    'Content-Type': 'application/json',
+  },
+});
 
 const client = new ApolloClient({
-  uri: process.env.REACT_APP_GRAPHQL_URI,
+  //uri: process.env.REACT_APP_GRAPHQL_URI,
+  link: httpLink,
   cache: new InMemoryCache(),
 });
 

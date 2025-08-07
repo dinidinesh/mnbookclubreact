@@ -1,10 +1,21 @@
 import React from 'react';
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import BooksList from './BooksList';
+import RegisterForm from './RegisterForm';
+import OtpVerificationForm from "./OtpVerificationForm";
+import SuccessPage from "./RegistrationSuccessPage";
 
 function App() {
   return (
     <div className="App">
-      <BooksList />
+        <Router>
+            <Routes>
+                <Route path="/" element={<BooksList />} />
+                <Route path="/login" element={<RegisterForm />} />
+                <Route path="/verify-otp" element={<OtpVerificationForm />} />
+                <Route path="/success" element={<SuccessPage />} />
+            </Routes>
+        </Router>
     </div>
   );
 }
