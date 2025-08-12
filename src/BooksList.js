@@ -11,42 +11,33 @@ function BooksList() {
   if (error) return <p>Error: {error.message}</p>;
 
   return (
-    <div>
+      <div>
 
-        {/* Header with Register/Log In */}
-        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '1rem' }}>
-            <Link to="/login" style={{ textDecoration: 'none', fontWeight: 'bold', color: '#6200ea' }}>
-                Register / Log In
-            </Link>
-        </div>
 
-         {/* Banner Image */}
-      <img src="banner.jpg" alt="Banner" className="banner-image"/>
+          <h1>Books List</h1>
+          {/* Books Grid */}
+          <div className="books-grid">
+              {data.getBooks.map((book) => (
+                  <div key={book.bookId} className="book-card">
 
-      <h1>Books List</h1>
-      {/* Books Grid */}
-      <div className="books-grid">
-        {data.getBooks.map((book) => (
-            <div key={book.bookId} className="book-card">
+                      <h3>{book.bookName}</h3>
+                      <img src={`${book.bookId}.jpg`} alt="Book" className="book-image"/>
+                      {/* <p><strong>Description:</strong> {book.book_descr}</p> */}
+                      <p><strong>Author:</strong> {book.authorName}</p>
+                      <p><strong>Owner:</strong> {book.owner ? book.owner.memberName : 'No owner'}</p>
 
-                <h3>{book.bookName}</h3>
-                <img src={`${book.bookId}.jpg`} alt="Book" className="book-image"/>
-                {/* <p><strong>Description:</strong> {book.book_descr}</p> */}
-                <p><strong>Author:</strong> {book.authorName}</p>
-                <p><strong>Owner:</strong> {book.owner ? book.owner.memberName : 'No owner'}</p>
+                      {/* Borrower or Holding Member */}
 
-                {/* Borrower or Holding Member */}
+                      <p><strong>{book.borrower ? 'Borrower:' : 'Holding Member:'}</strong>
+                          {book.borrower
+                              ? book.borrower.memberName
+                              : book.holdingMember?.memberName || 'No holder'}
+                      </p>
 
-                <p><strong>{book.borrower ? 'Borrower:' : 'Holding Member:'}</strong>
-                    {book.borrower
-                        ? book.borrower.memberName
-                        : book.holdingMember?.memberName || 'No holder'}
-                </p>
-
-            </div>
-        ))}
+                  </div>
+              ))}
+          </div>
       </div>
-    </div>
   );
 }
 

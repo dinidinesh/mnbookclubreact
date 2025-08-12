@@ -38,13 +38,15 @@
     width: 100%;
     max-width: 1600px;
   }
+
+
   
   .book-card {
-    background-color: #f9f9f9;
-    padding: 15px;
+    background-color: #E7BA8D;
+    padding: 10px;
     border-radius: 8px;
     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    text-align: left;
+    text-align: center;
   }
   
   .book-card h2 {
