@@ -1,9 +1,9 @@
 import React from 'react';
-import {BrowserRouter as Router, Routes, Route, Link} from 'react-router-dom';
+import {BrowserRouter as Router, Routes, Route} from 'react-router-dom';
 import AppLayout from './AppLayout';
 import BooksList from './BooksList';
 import LoginForm from "./LoginForm";
-import ProtectedRoute from "./ProtectedRoute";
+
 import RegisterForm from './RegisterForm';
 import OtpVerificationForm from "./OtpVerificationForm";
 import SuccessPage from "./RegistrationSuccessPage";

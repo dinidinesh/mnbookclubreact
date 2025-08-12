@@ -10,16 +10,6 @@ const httpLink = createHttpLink({
   },
 });
 
-const authLink = setContext((_, { headers }) => {
-  // Prefer localStorage; if not present, check sessionStorage
-  const token = localStorage.getItem("authToken") || sessionStorage.getItem("authToken");
-  return {
-    headers: {
-      ...headers,
-      Authorization: token ? `Bearer ${token}` : "",
-    },
-  };
-});
 
 
 const client = new ApolloClient({

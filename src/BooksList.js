@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import { useQuery } from '@apollo/client';
 import { GET_BOOKS } from './queries';
 import './BooksList.css';
