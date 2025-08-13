@@ -16,7 +16,8 @@ const LOGIN = gql`
 const codeToMessage = (code) =>
     ({
         INVALID_CREDENTIALS: "Invalid email or password.",
-        ACCOUNT_NOT_VERIFIED: "Your account has not been verified yet. \nPlease check your email for the OTP \nor contact the administrator.",
+        ACCOUNT_NOT_VERIFIED: "Your administrator has not yet approved your account. It might take upto 24 hours for the approval.",
+        PENDING_EMAIL: "Your email address is not verified yet. Please check your email and verify with the OTP sent",
         ACCOUNT_LOCKED: "Your account is locked. Contact support.",
         RATE_LIMITED: "Too many attempts. Try again shortly.",
     }[code]);
