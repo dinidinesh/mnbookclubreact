@@ -1,67 +1,141 @@
+/* Base typography: smaller, highly readable system font stack */
+html { font-size: 15px; } /* slightly smaller than default */
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  line-height: 1.6;
+  color: #222;
+}
+
+/* Cards */
 .book-card {
-    border: 1px solid #ddd;
-    padding: 16px;
-    margin: 16px 0;
-  }
-  .book-card h2 {
-    color: #333;
-  }
-  .books-list-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  
-  .banner-image {
-    width: 100%;
-    height: auto;
-    display: block;
-    object-fit: cover;
-    margin-bottom: 20px;
-  }
+  border: 1px solid #ddd;
+  padding: 16px;
+  margin: 16px 0;
+}
+.book-card h2 { color: #333; }
 
-  .book-image{
-    width: 50px;
-    height: 80px;
-  }
-  
-  h1 {
-    margin-bottom: 20px;
-    text-align: center;
-  }
-  
-  .books-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 20px;
-    padding: 0 20px;
-    width: 100%;
-    max-width: 1600px;
-  }
+.books-list-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
 
+.banner-image {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+  margin-bottom: 20px;
+}
 
-  
-  .book-card {
-    background-color: #E7BA8D;
-    padding: 10px;
-    border-radius: 8px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-    text-align: center;
-  }
-  
-  .book-card h2 {
-    font-size: 1.2rem;
-    margin-bottom: 10px;
-  }
-  
-  .book-card p {
-    font-size: 0.9rem;
-    margin: 5px 0;
-  }
-  
-  .book-card h3 {
-    margin-top: 10px;
-    font-size: 1rem;
-    color: #333;
-  }
-  
+.book-image{
+  width: 50px;
+  height: 80px;
+}
+
+h1 {
+  margin-bottom: 20px;
+  text-align: center;
+  font-size: 1.25rem; /* smaller heading */
+  font-weight: 600;
+  letter-spacing: .2px;
+}
+
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  padding: 0 20px;
+  width: 100%;
+  max-width: 1600px;
+}
+
+.book-card {
+  background-color: #E7BA8D;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+  text-align: center;
+}
+.book-card h2 {
+  font-size: 1.1rem;
+  margin-bottom: 10px;
+}
+.book-card p {
+  font-size: 0.92rem;
+  margin: 5px 0;
+}
+.book-card h3 {
+  margin-top: 10px;
+  font-size: 1rem;
+  color: #333;
+}
+
+/* Make cards feel clickable */
+.book-card.clickable { cursor: pointer; }
+
+/* Modal overlay */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+/* Modal shell: fixed max size; internal content will scroll if needed */
+.modal {
+  position: relative;
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px 24px;
+  width: clamp(320px, 92vw, 640px);
+  max-height: min(80vh, 700px); /* <= fixed height boundary */
+  box-shadow: 0 10px 40px rgba(0,0,0,.2);
+
+  /* Set up a simple two-row layout: title + scrollable body */
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+}
+
+/* Close button */
+.modal-close {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  border: none;
+  background: transparent;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #666;
+}
+.modal-close:hover { color: #000; }
+
+/* Title */
+.modal-title {
+  margin: 0;
+  font-size: 1.05rem;  /* smaller, readable */
+  font-weight: 600;
+  color: #111;
+  padding-right: 28px; /* avoid overlap with close button */
+}
+
+/* Scrollable body area inside fixed shell */
+.modal-body {
+  overflow: auto;          /* <-- scroller appears only if needed */
+  padding-right: 6px;      /* space so scrollbar doesn't overlap text */
+}
+
+/* Description text */
+.modal-desc {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere; /* prevents long unbroken text from blowing layout */
+  font-size: 0.95rem;
+  color: #2a2a2a;
+  margin: 0;
+}
