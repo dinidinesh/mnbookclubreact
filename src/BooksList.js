@@ -3,6 +3,23 @@ import { useQuery } from '@apollo/client';
 import { GET_BOOKS } from './queries';
 import './BooksList.css';
 
+// Renders an <img> only if it successfully loads; otherwise renders nothing
+function ImageOrNull({ src, alt = '', ...props }) {
+    const [show, setShow] = useState(true);
+    if (!show) return null;
+    return (
+        <img
+            src={src}
+            alt={alt}               // keep empty alt to avoid duplicate text when missing
+            onError={() => setShow(false)}
+            loading="lazy"
+            decoding="async"
+            aria-hidden={alt === '' ? 'true' : undefined}
+            {...props}
+        />
+    );
+}
+
 function Modal({ book, onClose }) {
     // Close on Esc
     useEffect(() => {
@@ -15,27 +32,21 @@ function Modal({ book, onClose }) {
     useEffect(() => {
         const originalOverflow = document.body.style.overflow;
         const originalPaddingRight = document.body.style.paddingRight;
-
         const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
         document.body.style.overflow = 'hidden';
-        if (scrollbarWidth > 0) {
-            document.body.style.paddingRight = `${scrollbarWidth}px`;
-        }
-
+        if (scrollbarWidth > 0) document.body.style.paddingRight = `${scrollbarWidth}px`;
         return () => {
             document.body.style.overflow = originalOverflow;
             document.body.style.paddingRight = originalPaddingRight;
         };
     }, []);
 
-    // Prefer whatever your API actually returns; include fallbacks
     const description =
         book.bookDescription ??
         book.book_descr ??
         book.bookDescr ??
         book.description ??
         'No description available.';
-
     const title = book.bookName ?? book.book_name ?? 'Book';
 
     return (
@@ -47,18 +58,11 @@ function Modal({ book, onClose }) {
             aria-labelledby="book-title"
             aria-describedby="book-desc"
         >
-            <div
-                className="modal"
-                onClick={(e) => e.stopPropagation()}
-                role="document"
-            >
+            <div className="modal" onClick={(e) => e.stopPropagation()} role="document">
                 <button className="modal-close" onClick={onClose} aria-label="Close">
                     &times;
                 </button>
-
                 <h2 id="book-title" className="modal-title">{title}</h2>
-
-                {/* Fixed-height scrollable area */}
                 <div className="modal-body" id="book-desc">
                     <p className="modal-desc">{description}</p>
                 </div>
@@ -85,12 +89,16 @@ function BooksList() {
                         className="book-card clickable"
                         onClick={() => setSelected(book)}
                     >
+                        {/* Title shows once, above the image area */}
                         <h3>{book.bookName}</h3>
-                        <img
+
+                        {/* If the image 404s or fails, it disappears completely */}
+                        <ImageOrNull
                             src={`${book.bookId}.jpg`}
-                            alt={book.bookName || 'Book'}
+                            alt=""                 // empty alt prevents duplicate text when missing
                             className="book-image"
                         />
+
                         <p><strong>Author:</strong> {book.authorName}</p>
                         <p><strong>Owner:</strong> {book.owner ? book.owner.memberName : 'No owner'}</p>
                         <p>
