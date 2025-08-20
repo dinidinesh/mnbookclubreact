@@ -86,12 +86,12 @@ export default function BookCreate() {
         if (!form.bookName.trim()) return setError("Book Name is required.");
 
         // If your Member IDs are numeric (Long), convert here:
-        const parseMaybeNumber = (v) => {
-            const val = toNull(v);
-            if (val === null) return null;
-            // If IDs are strings, just `return val;`
-            return Number.isNaN(Number(val)) ? val : Number(val);
-        };
+        // const parseMaybeNumber = (v) => {
+        //     const val = toNull(v);
+        //     if (val === null) return null;
+        //     // If IDs are strings, just `return val;`
+        //     return Number.isNaN(Number(val)) ? val : Number(val);
+        // };
 
         const payload = {
             bookId: form.bookId.trim(),

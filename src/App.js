@@ -5,7 +5,7 @@ import BooksList from './BooksList';
 import LoginForm from "./LoginForm";
 import BookCreate from "./BookCreate";
 import RequireAuth from "./RequireAuth";
-import Forbidden from "./Forbidden";
+//import Forbidden from "./Forbidden";
 
 import RegisterForm from './RegisterForm';
 import OtpVerificationForm from "./OtpVerificationForm";

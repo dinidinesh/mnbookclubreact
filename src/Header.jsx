@@ -15,7 +15,7 @@ export default function Header() {
         navigate("/login", { replace: true, state: { message: "Signed out." } });
     };
 
-    const isLoggedIn = !!token;
+    //const isLoggedIn = !!token;
 
     //Check if the user is an admin
     const isAdmin =
@@ -23,7 +23,7 @@ export default function Header() {
         (
             (user.role && ["ADMIN"].includes(String(user.role).toUpperCase()))
         );
-    
+
     return (
         <header
             style={{
