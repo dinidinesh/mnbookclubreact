@@ -3,6 +3,9 @@ import {BrowserRouter as Router, Routes, Route} from 'react-router-dom';
 import AppLayout from './AppLayout';
 import BooksList from './BooksList';
 import LoginForm from "./LoginForm";
+import BookCreate from "./BookCreate";
+import RequireAuth from "./RequireAuth";
+import Forbidden from "./Forbidden";
 
 import RegisterForm from './RegisterForm';
 import OtpVerificationForm from "./OtpVerificationForm";
@@ -21,6 +24,9 @@ function App() {
                     <Route path="/register" element={<RegisterForm />} />
                     <Route path="/verify-otp" element={<OtpVerificationForm />} />
                     <Route path="/success" element={<SuccessPage />} />
+                    <Route element={<RequireAuth requireAdmin={true} />}>
+                        <Route path="/books/new" element={<BookCreate />} />
+                    </Route>
                 </Route>
             </Routes>
         </Router>

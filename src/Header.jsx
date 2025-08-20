@@ -15,6 +15,15 @@ export default function Header() {
         navigate("/login", { replace: true, state: { message: "Signed out." } });
     };
 
+    const isLoggedIn = !!token;
+
+    //Check if the user is an admin
+    const isAdmin =
+        !!user &&
+        (
+            (user.role && ["ADMIN"].includes(String(user.role).toUpperCase()))
+        );
+    
     return (
         <header
             style={{
@@ -41,6 +50,20 @@ export default function Header() {
                     </>
                 ) : (
                     <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
+                        {isAdmin && (
+                            <Link to="/books/new"
+                                  style={{
+                                      padding: ".45rem .75rem",
+                                      borderRadius: 8,
+                                      border: "1px solid #6200ea",
+                                      background: "#f7f3ff",
+                                      color: "#6200ea",
+                                      textDecoration: "none",
+                                      fontWeight: 600,
+                                  }}
+                                  >Add a Book</Link>
+                        )
+                        }
             <span style={{ color: "#555" }}>
               Hello{user?.memberName ? `, ${user.memberName}` : ""}!
             </span>
