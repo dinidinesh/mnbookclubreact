@@ -18,11 +18,6 @@ export default function Header() {
     const displayName =
         auth?.user?.memberName || auth?.user?.name || auth?.user?.email || "Member";
 
-    const handleLogout = async () => {
-        if (typeof auth?.logout === "function") await auth.logout();
-        navigate("/login");
-    };
-
     const logout = () => {
         localStorage.removeItem("authToken");
         localStorage.removeItem("authUser");
