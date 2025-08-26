@@ -1,141 +1,318 @@
-/* Base typography: smaller, highly readable system font stack */
-html { font-size: 15px; } /* slightly smaller than default */
+/* ==============================
+   Typography / page basics
+============================== */
+html { font-size: 15px; }
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+  "Apple Color Emoji", "Segoe UI Emoji";
   line-height: 1.6;
-  color: #222;
+  color: #1b140b;
+  margin: 0;
 }
 
-/* Cards */
-.book-card {
-  border: 1px solid #ddd;
-  padding: 16px;
-  margin: 16px 0;
-}
-.book-card h2 { color: #333; }
-
-.books-list-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.banner-image {
-  width: 100%;
-  height: auto;
-  display: block;
-  object-fit: cover;
-  margin-bottom: 20px;
-}
-
-.book-image{
-  width: 50px;
-  height: 80px;
-}
-
+/* ==============================
+   Grid
+============================== */
+.books-list-container { display: flex; flex-direction: column; align-items: center; }
 h1 {
-  margin-bottom: 20px;
+  margin: 16px 0 20px;
   text-align: center;
-  font-size: 1.25rem; /* smaller heading */
+  font-size: 1.25rem;
   font-weight: 600;
-  letter-spacing: .2px;
 }
 
+/* responsive grid */
 .books-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 20px;
-  padding: 0 20px;
+  padding: 0 20px 24px;
   width: 100%;
   max-width: 1600px;
 }
 
+/* ==============================
+   Card (banner-orange theme)
+============================== */
 .book-card {
-  background-color: #E7BA8D;
-  padding: 10px;
-  border-radius: 8px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  text-align: center;
-}
-.book-card h2 {
-  font-size: 1.1rem;
-  margin-bottom: 10px;
-}
-.book-card p {
-  font-size: 0.92rem;
-  margin: 5px 0;
-}
-.book-card h3 {
-  margin-top: 10px;
-  font-size: 1rem;
-  color: #333;
-}
+  /* palette tuned from your banner */
+  --tile-top:    #D67F36;
+  --tile-bottom: #C05D26;
+  --tile-border: #B75521;
+  --fg:          #1b140b;
+  --muted:       #3b2410;
 
-/* Make cards feel clickable */
+  background: linear-gradient(180deg, var(--tile-top) 0%, var(--tile-bottom) 100%);
+  border: 1px solid var(--tile-border);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 6px 16px rgba(16,24,40,.12);
+  color: var(--fg);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 360px; /* keep tiles even */
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.book-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(16,24,40,.18); }
 .book-card.clickable { cursor: pointer; }
 
-/* Modal overlay */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0,0,0,.5);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-}
+.book-card h3 { margin: 6px 8px 0; font-size: 1.05rem; color: var(--fg); }
+.book-card p, .book-card strong { color: var(--muted); }
 
-/* Modal shell: fixed max size; internal content will scroll if needed */
-.modal {
-  position: relative;
-  background: #fff;
+/* ==============================
+   Book cover
+   - smaller, centered
+   - shows whole image (no crop)
+   - NO space when image missing
+============================== */
+.book-cover {
+  /* visual size of cover inside tile */
+  width: clamp(120px, 55%, 170px);
+  aspect-ratio: 2 / 3;          /* booky shape */
+  margin: 10px auto 8px;
+  background: #fff8;            /* subtle paper plate on orange */
   border-radius: 12px;
-  padding: 20px 24px;
-  width: clamp(320px, 92vw, 640px);
-  max-height: min(80vh, 700px); /* <= fixed height boundary */
-  box-shadow: 0 10px 40px rgba(0,0,0,.2);
-
-  /* Set up a simple two-row layout: title + scrollable body */
+  overflow: hidden;
   display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 12px;
+  place-items: center;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.06);
 }
 
-/* Close button */
-.modal-close {
-  position: absolute;
-  top: 6px;
-  right: 10px;
-  border: none;
-  background: transparent;
-  font-size: 1.6rem;
-  line-height: 1;
+/* The image itself: show entire image */
+.book-cover .book-image,
+.book-cover img.book-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;          /* no cropping */
+  display: block;
+  border-radius: 0;
+}
+
+/* Hide the wrapper if there is no <img> inside */
+.book-cover:not(:has(img)) { display: none; }
+
+/* ==============================
+   Actions (Edit button pinned bottom)
+============================== */
+.card-actions {
+  margin-top: auto;             /* pushes actions to bottom */
+  display: flex;
+  justify-content: center;
+  padding-top: 10px;
+}
+
+.btn {
+  font: 600 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Noto Sans";
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid transparent;
   cursor: pointer;
-  color: #666;
+  transition: box-shadow .12s ease, transform .06s ease, background-color .12s ease, border-color .12s ease;
+}
+.btn:active { transform: translateY(1px); }
+
+/* Edit button harmonized with tile */
+.btn-edit {
+  --btn-bg:     #8C3A13;
+  --btn-border: #762F10;
+
+  background: var(--btn-bg);
+  border-color: var(--btn-border);
+  color: #fff;
+  min-width: 60%;
+  text-align: center;
+  box-shadow: 0 1px 2px rgba(0,0,0,.10);
+}
+.btn-edit:hover {
+  background: color-mix(in srgb, var(--btn-bg), white 10%);
+  box-shadow: 0 2px 6px rgba(0,0,0,.18);
+}
+.btn-edit:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--btn-bg), white 35%);
+  outline-offset: 2px;
+}
+
+/* ==============================
+   Modal (unchanged, tidy + scroll)
+============================== */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.5);
+  display: flex; align-items: center; justify-content: center; z-index: 9999;
+}
+.modal {
+  position: relative; background: #fff; border-radius: 12px;
+  padding: 20px 24px; width: clamp(320px, 92vw, 640px);
+  max-height: min(80vh, 700px);
+  box-shadow: 0 10px 40px rgba(0,0,0,.2);
+  display: grid; grid-template-rows: auto 1fr; gap: 12px;
+}
+.modal-close {
+  position: absolute; top: 6px; right: 10px; border: none; background: transparent;
+  font-size: 1.6rem; line-height: 1; cursor: pointer; color: #666;
 }
 .modal-close:hover { color: #000; }
+.modal-title { margin: 0; font-size: 1.05rem; font-weight: 600; color: #111; padding-right: 28px; }
+.modal-body { overflow: auto; padding-right: 6px; }
+.modal-desc { white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; font-size: .95rem; color: #2a2a2a; margin: 0; }
 
-/* Title */
-.modal-title {
-  margin: 0;
-  font-size: 1.05rem;  /* smaller, readable */
-  font-weight: 600;
-  color: #111;
-  padding-right: 28px; /* avoid overlap with close button */
+/* ===== Compact cards ===== */
+.books-grid.compact {
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  padding: 0 12px 16px;
 }
 
-/* Scrollable body area inside fixed shell */
-.modal-body {
-  overflow: auto;          /* <-- scroller appears only if needed */
-  padding-right: 6px;      /* space so scrollbar doesn't overlap text */
+.books-grid.compact .book-card {
+  padding: 10px;
+  border-radius: 12px;
+  min-height: 250px;
+  gap: 6px;
+  box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 10px rgba(16,24,40,.10);
 }
 
-/* Description text */
-.modal-desc {
-  white-space: pre-wrap;
-  word-break: break-word;
-  overflow-wrap: anywhere; /* prevents long unbroken text from blowing layout */
-  font-size: 0.95rem;
-  color: #2a2a2a;
+/* Title smaller + 2-line clamp */
+.books-grid.compact .book-card h3 {
+  font-size: .95rem;
+  margin: 4px 6px 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;        /* show up to 2 lines */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Meta text tighter and a bit smaller */
+.books-grid.compact .book-card p,
+.books-grid.compact .book-card strong {
+  font-size: .9rem;
+  margin: 2px 6px;
+}
+
+/* Smaller centered cover */
+.books-grid.compact .book-cover {
+  width: clamp(90px, 48%, 130px);  /* shrink the visual size */
+  aspect-ratio: 2 / 3;
+  margin: 6px auto 4px;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.05);
+}
+
+/* Keep showing the whole image; no crop */
+.books-grid.compact .book-cover .book-image,
+.books-grid.compact .book-cover img.book-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Hide cover wrapper entirely when there’s no <img> */
+.books-grid.compact .book-cover:not(:has(img)) { display: none; }
+
+/* Actions pinned bottom, denser button */
+.books-grid.compact .card-actions {
+  margin-top: auto;
+  padding-top: 6px;
+}
+.books-grid.compact .btn-edit {
+  min-width: 100%;
+  padding: 8px 10px;
+  font-size: .9rem;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08);
+}
+/* --- Safe global guards --- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html, body { max-width: 100%; overflow-x: hidden; }
+
+/* --- Banner: never overflow --- */
+.site-banner {
+  width: 100%;           /* not 100vw (which includes scrollbar) */
+  max-width: 100%;
   margin: 0;
+  padding: 0;
+  overflow: hidden;      /* clip any accidental bleed */
+}
+
+.site-banner img {
+  display: block;        /* remove default inline gap */
+  width: 100%;
+  height: auto;          /* natural height unless fixed */
+  max-width: 100%;
+  object-fit: cover;
+}
+
+/* Optional: fixed, responsive banner height */
+.site-banner--fixed {
+  height: clamp(120px, 22vw, 240px);
+}
+.site-banner--fixed img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;     /* fill the height without stretching */
+}
+
+/* If any section uses 100vw, normalize it */
+[class*="container"], .books-list-container, .books-grid {
+  max-width: 100%;
+}
+
+/* 40% shorter than the previous clamp(120px, 22vw, 240px) */
+.site-banner--fixed {
+  height: clamp(72px, 13.2vw, 144px);  /* 120→72, 22vw→13.2vw, 240→144 */
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Show the whole image inside the fixed height */
+.site-banner--fixed img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;     /* <<< no cropping; may letterbox */
+  object-position: center;
+  display: block;
+  background: #fff;        /* letterbox color; change if you prefer */
+}
+/* === Learning/Reading theme: calm blue gradient cards === */
+.books-grid .book-card {
+  /* soft academic blues */
+  --tile-top:    #ECF3FF;   /* very light blue */
+  --tile-bottom: #E2ECFF;   /* slightly deeper */
+  --tile-border: #D0DBF7;
+
+  --fg:     #0f172a;  /* headline/text */
+  --muted:  #475569;  /* labels/meta */
+
+  background: linear-gradient(180deg, var(--tile-top) 0%, var(--tile-bottom) 100%);
+  border: 1px solid var(--tile-border);
+  color: var(--fg);
+}
+
+/* Tweak text colors on the new background */
+.books-grid .book-card h3 { color: var(--fg); }
+.books-grid .book-card p,
+.books-grid .book-card strong { color: var(--muted); }
+
+/* Book cover plate: faint paper-blue so it blends nicely */
+.books-grid .book-cover {
+  background: #f8fbff; /* lighter than the card for contrast */
+  box-shadow: inset 0 0 0 1px rgba(14, 23, 44, .06);
+}
+
+/* Edit button: academic blue accent to match the card */
+.books-grid .btn-edit {
+  --btn-bg:     #2563eb; /* blue-600 */
+  --btn-border: #1e54c6; /* slightly darker */
+  background: var(--btn-bg);
+  border-color: var(--btn-border);
+  color: #fff;
+}
+.books-grid .btn-edit:hover {
+  background: color-mix(in srgb, #2563eb, white 12%);
+  border-color: #1e54c6;
+}
+.books-grid .btn-edit:focus-visible {
+  outline: 2px solid color-mix(in srgb, #2563eb, white 35%);
+  outline-offset: 2px;
 }

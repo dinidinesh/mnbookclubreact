@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import  useAuth from './hooks/useAuth';
+
 import { useQuery } from '@apollo/client';
 import { GET_BOOKS } from './queries';
 import './BooksList.css';
@@ -74,15 +77,17 @@ function Modal({ book, onClose }) {
 function BooksList() {
     const { loading, error, data } = useQuery(GET_BOOKS);
     const [selected, setSelected] = useState(null);
-
+    const navigate = useNavigate();
+    const auth = useAuth?.() ?? {};
+    const isAuthed = !!auth.isAuthenticated || !!auth.user;
+    const isAdmin = (typeof auth.hasRole === 'function' && auth.hasRole('ADMIN')) || (auth.user?.role && String(auth.user.role).toUpperCase().includes('ADMIN'));
     if (loading) return <p>Loading...</p>;
     if (error) return <p>Error: {error.message}</p>;
 
     return (
         <div>
-            <h1>Books List</h1>
 
-            <div className="books-grid">
+            <div className="books-grid compact">
                 {data.getBooks.map((book) => (
                     <div
                         key={book.bookId}
@@ -93,25 +98,40 @@ function BooksList() {
                         <h3>{book.bookName}</h3>
 
                         {/* If the image 404s or fails, it disappears completely */}
-                        <ImageOrNull
-                            src={`${book.bookId}.jpg`}
-                            alt=""                 // empty alt prevents duplicate text when missing
-                            className="book-image"
-                        />
+                        <div className="book-cover">
+                            <ImageOrNull
+                                src={`${book.bookId}.jpg`}
+                                alt=""                 // empty alt prevents duplicate text when missing
+                                className="book-image"
+                            />
+                        </div>
 
-                        <p><strong>Author:</strong> {book.authorName}</p>
-                        <p><strong>Owner:</strong> {book.owner ? book.owner.memberName : 'No owner'}</p>
-                        <p>
-                            <strong>{book.borrower ? 'Borrower:' : 'Holding Member:'}</strong>{' '}
-                            {book.borrower
-                                ? book.borrower.memberName
-                                : book.holdingMember?.memberName || 'Unknown'}
-                        </p>
+                            <p><strong>Author:</strong> {book.authorName}</p>
+                            <p><strong>Owner:</strong> {book.owner ? book.owner.memberName : 'Donated'}</p>
+                            <p>
+                                <strong>{book.borrower ? 'Borrower:' : 'Holding Member:'}</strong>{' '}
+                                {book.borrower
+                                    ? book.borrower.memberName
+                                    : book.holdingMember?.memberName || 'Unknown'}
+                            </p>
+                            {isAuthed && isAdmin && (
+                                <div className="card-actions" onClick={(e) => e.stopPropagation()}>
+                                    <button
+                                        className="btn btn-edit"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            navigate(`/books/${book.bookId}/edit`, {state: {book}});
+                                        }}
+                                    >
+                                        Edit
+                                    </button>
+                                </div>
+                            )}
+                        </div>
+                        ))}
                     </div>
-                ))}
-            </div>
 
-            {selected && <Modal book={selected} onClose={() => setSelected(null)} />}
+                {selected && <Modal book={selected} onClose={() => setSelected(null)} />}
         </div>
     );
 }

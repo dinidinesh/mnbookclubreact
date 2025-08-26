@@ -1,0 +1,55 @@
+/* src/BookCreate.css */
+:root{
+    --tile-top:    #ECF3FF;
+    --tile-bottom: #E2ECFF;
+    --tile-border: #D0DBF7;
+    --ink:   #0f172a;
+    --muted: #475569;
+    --accent:#2563eb;
+    --accent-bd:#1e54c6;
+}
+
+.form-wrap{
+    max-width: 720px;
+    margin: 1.25rem auto;
+    padding: 0 16px;
+}
+
+.form-card{
+    background: linear-gradient(180deg, var(--tile-top) 0%, var(--tile-bottom) 100%);
+    border: 1px solid var(--tile-border);
+    border-radius: 14px;
+    box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 6px 16px rgba(16,24,40,.12);
+    color: var(--ink);
+    padding: 18px;
+}
+
+.form-title{ margin: 0 0 .4rem; font-size: 1.2rem; font-weight: 800; }
+.form-note{ margin: 0 0 1rem; color: var(--muted); }
+.form-error{ color: #b00020; font-weight: 700; margin-bottom: 12px; }
+
+.form-grid{ display: grid; gap: 1rem; }
+.grid-2{ display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+
+.field label{ display:block; font-weight: 700; margin-bottom: .35rem; color: var(--ink); }
+
+.input, .textarea, select.input{
+    width: 100%;
+    padding: .7rem .8rem;
+    border-radius: 10px;
+    border: 1px solid #c9d5ff;
+    background: #fff;
+    font: 400 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Noto Sans";
+}
+.input:focus, .textarea:focus, select.input:focus{
+    outline: 2px solid color-mix(in srgb, var(--accent), white 35%);
+    outline-offset: 2px;
+    border-color: var(--accent-bd);
+}
+.textarea{ min-height: 8rem; line-height: 1.55; resize: vertical; }
+
+.actions{ display:flex; gap:.75rem; }
+
+@media (max-width: 640px){
+    .grid-2{ grid-template-columns: 1fr; }
+}

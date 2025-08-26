@@ -1,0 +1,53 @@
+/* Clean white header, welcome LEFT, controls RIGHT, consistent buttons */
+:root{
+    --ink: #0f172a;
+    --muted: #475569;
+    --hover-bg: rgba(37,99,235,.08);
+}
+
+html, body { max-width: 100%; overflow-x: hidden; }
+
+.site-header{
+    width: 100%;
+    background: #fff;          /* white bar */
+    position: sticky; top: 0; z-index: 50;
+}
+
+.site-header__inner{
+    width: 100%;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;  /* << welcome left, nav right */
+    gap: 12px;
+}
+
+.site-header__left .welcome{
+    color: var(--muted);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.nav__list{
+    list-style: none; margin: 0; padding: 0;
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+}
+
+.nav__link{
+    display: inline-block;
+    padding: 8px 12px;
+    border-radius: 10px;
+    color: var(--ink);
+    text-decoration: none;
+    font-weight: 600;
+    border: 1px solid transparent;
+    transition: background-color .12s ease, color .12s ease;
+}
+.nav__link:hover,
+.nav__link.active{ background: var(--hover-bg); color: var(--ink); }
+
+/* Compact on small screens */
+@media (max-width: 640px){
+    .site-header__inner{ padding: 8px 12px; }
+    .site-header__left .welcome{ display:none; } /* save space on mobile */
+}

@@ -1,5 +1,5 @@
 import React from "react";
-
+import { Link, useNavigate } from "react-router-dom";
 export default function Banner() {
     return (
         <div
@@ -10,12 +10,15 @@ export default function Banner() {
                 borderRadius: 9,
                 padding: ".25rem",
                 margin: ".25rem auto",
-                maxWidth: 1000,
                 textAlign: "center",
             }}
         >
             {/* Banner Image */}
-            <img src="banner.jpg" alt="Banner" className="banner-image"/>
+            <header className="site-banner site-banner--fixed">
+                <Link to="/" style={{ textDecoration: "none", color: "#111", fontWeight: 700 }}>
+                    <img src="banner_blue.jpg" alt="Banner" className="banner-image"/>
+                </Link>
+            </header>
         </div>
-    );
+);
 }

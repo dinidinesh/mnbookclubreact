@@ -1,10 +1,27 @@
 import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import useAuth from "./hooks/useAuth";
+import "./Header.css";
+import "./ui.css"; // shared buttons
 
 export default function Header() {
     const navigate = useNavigate();
-    const { token, user } = useAuth();
+    const auth = useAuth();
+
+    const isAuthed = !!auth?.isAuthenticated || !!auth?.user;
+    const roles = (Array.isArray(auth?.user?.roles) && auth.user.roles.map(String)) ||
+        (auth?.user?.role ? [String(auth.user.role)] : []);
+    const isAdmin =
+        (typeof auth?.hasRole === "function" && auth.hasRole("ADMIN")) ||
+        roles.some((r) => r.toUpperCase().includes("ADMIN"));
+
+    const displayName =
+        auth?.user?.memberName || auth?.user?.name || auth?.user?.email || "Member";
+
+    const handleLogout = async () => {
+        if (typeof auth?.logout === "function") await auth.logout();
+        navigate("/login");
+    };
 
     const logout = () => {
         localStorage.removeItem("authToken");
@@ -15,73 +32,43 @@ export default function Header() {
         navigate("/login", { replace: true, state: { message: "Signed out." } });
     };
 
-    //const isLoggedIn = !!token;
-
-    //Check if the user is an admin
-    const isAdmin =
-        !!user &&
-        (
-            (user.role && ["ADMIN"].includes(String(user.role).toUpperCase()))
-        );
-
     return (
-        <header
-            style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "0.75rem 1rem",
-                borderBottom: "1px solid #eee",
-                background: "#fff",
-                position: "sticky",
-                top: 0,
-                zIndex: 10,
-            }}
-        >
-            <Link to="/" style={{ textDecoration: "none", color: "#111", fontWeight: 700 }}>
-                MN Kannada Odugara Katte
-            </Link>
+        <header className="site-header">
+            <div className="site-header__inner">
+                {/* LEFT: welcome text */}
+                <div className="site-header__left">
+                    <span className="welcome">ನಮಸ್ಕಾರ, {displayName}</span>
+                </div>
 
-            <nav style={{ display: "flex", gap: "1rem", alignItems: "center" }}>
-                {!token ? (
-                    <>
-                        <Link to="/login" style={{ color: "#6200ea", textDecoration: "none" }}>Login</Link>
-                        <Link to="/register" style={{ color: "#6200ea", textDecoration: "none" }}>Register</Link>
-                    </>
-                ) : (
-                    <div style={{ display: "flex", gap: "0.75rem", alignItems: "center" }}>
-                        {isAdmin && (
-                            <Link to="/books/new"
-                                  style={{
-                                      padding: ".45rem .75rem",
-                                      borderRadius: 8,
-                                      border: "1px solid #6200ea",
-                                      background: "#f7f3ff",
-                                      color: "#6200ea",
-                                      textDecoration: "none",
-                                      fontWeight: 600,
-                                  }}
-                                  >Add a Book</Link>
-                        )
-                        }
-            <span style={{ color: "#555" }}>
-              Hello{user?.memberName ? `, ${user.memberName}` : ""}!
-            </span>
-                        <button
-                            onClick={logout}
-                            style={{
-                                padding: ".45rem .75rem",
-                                borderRadius: 8,
-                                border: "1px solid #ccc",
-                                background: "#f3f3f3",
-                                cursor: "pointer",
-                            }}
-                        >
-                            Logout
-                        </button>
-                    </div>
-                )}
-            </nav>
+                {/* RIGHT: all links & buttons */}
+                <nav className="site-header__right" aria-label="Main">
+                    <ul className="nav__list">
+
+
+                        {isAuthed && isAdmin && (
+                            <li>
+                                <NavLink to="/books/new" className="btn btn-outline">
+                                    Add a Book
+                                </NavLink>
+                            </li>
+                        )}
+
+                        {!isAuthed ? (
+                            <li>
+                                <NavLink to="/login" className="btn btn-outline">
+                                    Login / Register
+                                </NavLink>
+                            </li>
+                        ) : (
+                            <li>
+                                <button className="btn btn-ghost" onClick={logout}>
+                                    Logout
+                                </button>
+                            </li>
+                        )}
+                    </ul>
+                </nav>
+            </div>
         </header>
     );
 }

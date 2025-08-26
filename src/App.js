@@ -26,6 +26,7 @@ function App() {
                     <Route path="/success" element={<SuccessPage />} />
                     <Route element={<RequireAuth requireAdmin={true} />}>
                         <Route path="/books/new" element={<BookCreate />} />
+                        <Route path="/books/:bookId/edit" element={<BookCreate />} />
                     </Route>
                 </Route>
             </Routes>
