@@ -96,7 +96,7 @@ function BooksList() {
                     >
                         {/* Title shows once, above the image area */}
                         <h3>{book.bookName}</h3>
-
+                        <p><strong>Book ID:</strong>  {book.bookId}</p>
                         {/* If the image 404s or fails, it disappears completely */}
                         <div className="book-cover">
                             <ImageOrNull
