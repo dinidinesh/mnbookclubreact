@@ -5,7 +5,15 @@ import useAuth from "./hooks/useAuth";
 import "./ui.css";         // <-- shared buttons
 import "./BookCreate.css";        // <-- form visuals to match theme
 
-const API_BASE = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080";
+const API_BASE = process.env.REACT_APP_API_BASE_URL || ""
+
+
+
+// const API_BASE = (process.env.REACT_APP_API_BASE_URL || "")
+//     .toString()
+//     .replace(/\/+$/,"");            // "" => same-origin (best in prod)
+//const GQL = `${API_BASE}/graphql`; // make sure this URL does NOT redirect
+
 
 const CREATE_BOOK = `
   mutation CreateBook($input: CreateBookInput!) {
@@ -126,6 +134,7 @@ export default function BookCreate() {
                 });
                 if (!res.ok) throw new Error(`Failed to load book (${res.status})`);
                 const { data, errors } = await res.json();
+
                 if (errors?.length) throw new Error(errors[0].message || "GraphQL error");
                 const b = data.getBook;
                 setForm({
