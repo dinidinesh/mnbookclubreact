@@ -1,19 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import  useAuth from './hooks/useAuth';
-
+import useAuth from './hooks/useAuth';
 import { useQuery } from '@apollo/client';
 import { GET_BOOKS } from './queries';
 import './BooksList.css';
 
-// Renders an <img> only if it successfully loads; otherwise renders nothing
 function ImageOrNull({ src, alt = '', ...props }) {
     const [show, setShow] = useState(true);
     if (!show) return null;
     return (
         <img
             src={src}
-            alt={alt}               // keep empty alt to avoid duplicate text when missing
+            alt={alt}
             onError={() => setShow(false)}
             loading="lazy"
             decoding="async"
@@ -24,14 +22,12 @@ function ImageOrNull({ src, alt = '', ...props }) {
 }
 
 function Modal({ book, onClose }) {
-    // Close on Esc
     useEffect(() => {
         const onKey = (e) => e.key === 'Escape' && onClose();
         document.addEventListener('keydown', onKey);
         return () => document.removeEventListener('keydown', onKey);
     }, [onClose]);
 
-    // Lock background scroll while modal is open (and prevent layout shift)
     useEffect(() => {
         const originalOverflow = document.body.style.overflow;
         const originalPaddingRight = document.body.style.paddingRight;
@@ -86,34 +82,37 @@ function BooksList() {
 
     return (
         <div>
-
             <div className="books-grid compact">
-                {data.getBooks.map((book) => (
-                    <div
-                        key={book.bookId}
-                        className="book-card clickable"
-                        onClick={() => setSelected(book)}
-                    >
-                        {/* Title shows once, above the image area */}
-                        <h3>{book.bookName}</h3>
-                        <p><strong>Book ID:</strong>  {book.bookId}</p>
-                        {/* If the image 404s or fails, it disappears completely */}
-                        <div className="book-cover">
-                            <ImageOrNull
-                                src={`${book.bookId}.jpg`}
-                                alt=""                 // empty alt prevents duplicate text when missing
-                                className="book-image"
-                            />
-                        </div>
-
+                {data.getBooks.map((book) => {
+                    const borrower = book.activeLoan?.receiver?.memberName || null;
+                    const holdingMember = book.activeLoan?.holder?.memberName || null;
+                    return (
+                        <div
+                            key={book.bookId}
+                            className="book-card clickable"
+                            onClick={() => setSelected(book)}
+                        >
+                            <h3>{book.bookName}</h3>
+                            <p><strong>Book ID:</strong>  {book.bookId}</p>
+                            <div className="book-cover">
+                                <ImageOrNull
+                                    src={`${book.bookId}.jpg`}
+                                    alt=""
+                                    className="book-image"
+                                />
+                            </div>
                             <p><strong>Author:</strong> {book.authorName}</p>
                             <p><strong>Owner:</strong> {book.owner ? book.owner.memberName : 'Donated'}</p>
-                            <p>
-                                <strong>{book.borrower ? 'Borrower:' : 'Holding Member:'}</strong>{' '}
-                                {book.borrower
-                                    ? book.borrower.memberName
-                                    : book.holdingMember?.memberName || 'Unknown'}
-                            </p>
+                            {borrower && (
+                                <p>
+                                    <strong>Borrower:</strong> {borrower}
+                                </p>
+                            )}
+                            {holdingMember && (
+                                <p>
+                                    <strong>Holding Member:</strong> {holdingMember || 'Unknown'}
+                                </p>
+                            )}
                             {isAuthed && isAdmin && (
                                 <div className="card-actions" onClick={(e) => e.stopPropagation()}>
                                     <button
@@ -128,10 +127,10 @@ function BooksList() {
                                 </div>
                             )}
                         </div>
-                        ))}
-                    </div>
-
-                {selected && <Modal book={selected} onClose={() => setSelected(null)} />}
+                    );
+                })}
+            </div>
+            {selected && <Modal book={selected} onClose={() => setSelected(null)} />}
         </div>
     );
 }

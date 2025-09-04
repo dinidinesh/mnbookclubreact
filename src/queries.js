@@ -18,16 +18,13 @@ export const GET_BOOKS = gql`
       email
       city
     }
-    borrower {
-      memberId
-      memberName
-      email
-      city
-    }
-    holdingMember {
-      memberName
-      email
-      city
+    activeLoan {
+      receiver {
+        memberName
+      }
+      holder {
+        memberName
+      }
     }
   }
 }
