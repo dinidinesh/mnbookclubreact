@@ -81,6 +81,7 @@ export default function BookCreate() {
     });
 
     // Preload from list state
+
     useEffect(() => {
         if (!isEdit) return;
         const b = location.state?.book;
@@ -93,8 +94,8 @@ export default function BookCreate() {
             bookDescription:
                 b.bookDescription ?? b.book_descr ?? b.bookDescr ?? b.description ?? "",
             ownerId: b.owner?.memberId ?? "",
-            holdingMemberId: b.holdingMember?.memberId ?? "",
-            borrowerId: b.borrower?.memberId ?? ""
+            holdingMemberId: b.holdingMember?.memberId ?? (b.activeLoan?.holder?.memberId != null ? String(b.activeLoan.holder.memberId) : ""),
+            borrowerId: b.borrower?.memberId ?? (b.activeLoan?.receiver?.memberId != null ? String(b.activeLoan.receiver.memberId) : "")
         });
         setOriginalBookId(b.bookId || "");
     }, [isEdit, location.state]);

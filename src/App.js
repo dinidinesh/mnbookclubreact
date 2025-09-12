@@ -5,6 +5,9 @@ import BooksList from './BooksList';
 import LoginForm from "./LoginForm";
 import BookCreate from "./BookCreate";
 import RequireAuth from "./RequireAuth";
+import BorrowPage from "./BorrowPage";
+import LendLoanPage from "./LendLoanPage";
+import ReturnPage from "./ReturnPage";
 //import Forbidden from "./Forbidden";
 
 import RegisterForm from './RegisterForm';
@@ -24,6 +27,11 @@ function App() {
                     <Route path="/register" element={<RegisterForm />} />
                     <Route path="/verify-otp" element={<OtpVerificationForm />} />
                     <Route path="/success" element={<SuccessPage />} />
+                    {/* Logged-in users can access the Borrow page; we’ll do the check inside the page */}
+                    <Route path="/books/:bookId/borrow" element={<BorrowPage />} />
+                    <Route path="/loans/:loanId/lend" element={<LendLoanPage />} />
+                    <Route path="/books/:bookId/return" element={<ReturnPage />} />
+                    {/* Admin-only routes */}
                     <Route element={<RequireAuth requireAdmin={true} />}>
                         <Route path="/books/new" element={<BookCreate />} />
                         <Route path="/books/:bookId/edit" element={<BookCreate />} />

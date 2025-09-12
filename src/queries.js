@@ -20,12 +20,25 @@ export const GET_BOOKS = gql`
     }
     activeLoan {
       receiver {
+        memberId
         memberName
       }
       holder {
+        memberId
         memberName
       }
+      status
     }
   }
 }
+`;
+
+export const REQUEST_BORROW = gql`
+  mutation RequestBorrow($bookId: ID!, $requesterId: ID!) {
+    requestBorrow(bookId: $bookId, requesterId: $requesterId) {
+      loanId
+      status
+      requester { memberId memberName }
+    }
+  }
 `;

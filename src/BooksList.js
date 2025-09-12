@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useAuth from './hooks/useAuth';
 import { useQuery } from '@apollo/client';
-import { GET_BOOKS } from './queries';
+import { GET_BOOKS} from './queries';
 import './BooksList.css';
 
 function ImageOrNull({ src, alt = '', ...props }) {
@@ -76,7 +76,18 @@ function BooksList() {
     const navigate = useNavigate();
     const auth = useAuth?.() ?? {};
     const isAuthed = !!auth.isAuthenticated || !!auth.user;
+    const isBorrowed = (book) => !!book.activeLoan?.receiver;
+
     const isAdmin = (typeof auth.hasRole === 'function' && auth.hasRole('ADMIN')) || (auth.user?.role && String(auth.user.role).toUpperCase().includes('ADMIN'));
+    const canBorrow = (book) => isAuthed && !isBorrowed(book) && !isAdmin && book.activeLoan?.status !== 'REQUESTED';
+    const amBorrower = (book) => {
+        const me = auth.user?.memberId?.toString?.();
+
+        const borrowerId = book.activeLoan?.receiver?.memberId?.toString?.();
+         return isAuthed && !isAdmin && me && borrowerId === me;// your current file uses 'receiver' as borrower label
+    };
+
+
     if (loading) return <p>Loading...</p>;
     if (error) return <p>Error: {error.message}</p>;
 
@@ -108,7 +119,7 @@ function BooksList() {
                                     <strong>Borrower:</strong> {borrower}
                                 </p>
                             )}
-                            {holdingMember && (
+                            {holdingMember && !borrower && (
                                 <p>
                                     <strong>Holding Member:</strong> {holdingMember || 'Unknown'}
                                 </p>
@@ -126,6 +137,35 @@ function BooksList() {
                                     </button>
                                 </div>
                             )}
+                            {canBorrow(book) && (
+                                <div className="card-actions" onClick={(e) => e.stopPropagation()}>
+
+                                    <button
+                                        className="btn btn-primary"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            navigate(`/books/${book.bookId}/borrow`, { state: { book } });
+                                        }}
+                                    >
+                                        Borrow
+                                    </button>
+                                </div>
+                            )}
+                            {/* Return button only for the borrower */}
+                            {amBorrower(book) && (
+                                <div className="card-actions" onClick={(e) => e.stopPropagation()}>
+                                    <button
+                                        className="btn btn-primary"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            navigate(`/books/${book.bookId}/return`, { state: { book } });
+                                        }}
+                                    >
+                                        Return
+                                    </button>
+                                </div>
+                            )}
+
                         </div>
                     );
                 })}
