@@ -84,6 +84,7 @@ function BooksList() {
         const me = auth.user?.memberId?.toString?.();
 
         const borrowerId = book.activeLoan?.receiver?.memberId?.toString?.();
+
          return isAuthed && !isAdmin && me && borrowerId === me;// your current file uses 'receiver' as borrower label
     };
 
@@ -152,6 +153,7 @@ function BooksList() {
                                 </div>
                             )}
                             {/* Return button only for the borrower */}
+
                             {amBorrower(book) && (
                                 <div className="card-actions" onClick={(e) => e.stopPropagation()}>
                                     <button
