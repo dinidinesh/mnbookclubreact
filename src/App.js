@@ -8,6 +8,7 @@ import RequireAuth from "./RequireAuth";
 import BorrowPage from "./BorrowPage";
 import LendLoanPage from "./LendLoanPage";
 import ReturnPage from "./ReturnPage";
+import BorrowReturnHelp from "./BorrowReturnHelp";
 //import Forbidden from "./Forbidden";
 
 import RegisterForm from './RegisterForm';
@@ -24,6 +25,7 @@ function App() {
                 <Route element={<AppLayout />}>
                     <Route path="/" element={<BooksList />} />
                     <Route path="/login" element={<LoginForm />} />
+                    <Route path="/how-to-borrow-return" element={<BorrowReturnHelp />} />
                     <Route path="/register" element={<RegisterForm />} />
                     <Route path="/verify-otp" element={<OtpVerificationForm />} />
                     <Route path="/success" element={<SuccessPage />} />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import useAuth from './hooks/useAuth';
 import { useQuery } from '@apollo/client';
 import { GET_BOOKS} from './queries';
@@ -94,17 +94,33 @@ function BooksList() {
 
     return (
         <div>
-            <div className="books-grid compact">
-                {data.getBooks.map((book) => {
-                    const borrower = book.activeLoan?.receiver?.memberName || null;
-                    const holdingMember = book.activeLoan?.holder?.memberName || null;
-                    return (
-                        <div
-                            key={book.bookId}
-                            className="book-card clickable"
-                            onClick={() => setSelected(book)}
-                        >
-                            <h3>{book.bookName}</h3>
+             {/* Info banner: sits below the logo and above the book list */}
+            <div
+                    className="form-card"
+                 style={{
+                 margin: "0 0 12px 0",
+                          padding: "10px 12px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 12
+                }}
+                 >
+
+                 <Link className="btn btn-primary" to="/how-to-borrow-return">Borrowing 101</Link>
+
+             </div>
+
+        <div className="books-grid compact">
+            {data.getBooks.map((book) => {
+                const borrower = book.activeLoan?.receiver?.memberName || null;
+                const holdingMember = book.activeLoan?.holder?.memberName || null;
+                return (
+                    <div
+                        key={book.bookId}
+                        className="book-card clickable"
+                        onClick={() => setSelected(book)}
+                    >
+                    <h3>{book.bookName}</h3>
                             <p><strong>Book ID:</strong>  {book.bookId}</p>
                             <div className="book-cover">
                                 <ImageOrNull
