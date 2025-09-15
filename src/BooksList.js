@@ -20,6 +20,9 @@ function ImageOrNull({ src, alt = '', ...props }) {
         />
     );
 }
+const COVERS_BASE = "https://mnbookclub-images.s3.us-east-1.amazonaws.com";
+const imageUrl = (bookId) => `${COVERS_BASE}/${bookId}.jpg`;
+
 
 function Modal({ book, onClose }) {
     useEffect(() => {
@@ -78,6 +81,7 @@ function BooksList() {
     const isAuthed = !!auth.isAuthenticated || !!auth.user;
     const isBorrowed = (book) => !!book.activeLoan?.receiver;
 
+
     const isAdmin = (typeof auth.hasRole === 'function' && auth.hasRole('ADMIN')) || (auth.user?.role && String(auth.user.role).toUpperCase().includes('ADMIN'));
     const canBorrow = (book) => isAuthed && !isBorrowed(book) && !isAdmin && book.activeLoan?.status !== 'REQUESTED';
     const amBorrower = (book) => {
@@ -124,7 +128,7 @@ function BooksList() {
                             <p><strong>Book ID:</strong>  {book.bookId}</p>
                             <div className="book-cover">
                                 <ImageOrNull
-                                    src={`${book.bookId}.jpg`}
+                                    src={imageUrl(book.bookId)}
                                     alt=""
                                     className="book-image"
                                 />
