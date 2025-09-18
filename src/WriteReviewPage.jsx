@@ -10,7 +10,7 @@ import useAuth from "./hooks/useAuth";
 import "./WriteReviewPage.css"; // <-- new CSS
 
 export default function WriteReviewPage() {
-    const { user, isAuthenticated } = useAuth();
+    const { user } = useAuth();
 
     const userId = user?.memberId ?? user?.id ?? user?.userId ?? null;
 

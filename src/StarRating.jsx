@@ -45,17 +45,6 @@ export default function StarRating({
         userSelect: "none",
     };
 
-    const hidden = {
-        position: "absolute",
-        width: 1,
-        height: 1,
-        padding: 0,
-        margin: -1,
-        overflow: "hidden",
-        clip: "rect(0,0,0,0)",
-        whiteSpace: "nowrap",
-        border: 0,
-    };
 
     // Colors via CSS variables w/ fallbacks (works in light/dark)
     const colorOn = "var(--star-on, #f59e0b)";      // amber-500
