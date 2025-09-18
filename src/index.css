@@ -11,3 +11,22 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* Base */
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+  Oxygen, Ubuntu, Cantarell, 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+  sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Make images never overflow their boxes (helps logo/banner responsiveness) */
+img { max-width: 100%; height: auto; display: block; }
+
+/* Links inherit color unless styled by components */
+a { color: inherit; }
+
+/* Optional: smooth scrolling for jump links */
+html { scroll-behavior: smooth; }

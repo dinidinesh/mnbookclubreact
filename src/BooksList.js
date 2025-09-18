@@ -1,18 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useAuth from './hooks/useAuth';
-import { useQuery } from '@apollo/client';
-import { GET_BOOKS} from './queries';
+import { useQuery, gql } from '@apollo/client';
+import { GET_BOOKS } from './queries';
 import './BooksList.css';
 
-function ImageOrNull({ src, alt = '', ...props }) {
+function ImageOrNull({ src, alt = '', onHide, ...props }) {
     const [show, setShow] = useState(true);
     if (!show) return null;
     return (
         <img
             src={src}
             alt={alt}
-            onError={() => setShow(false)}
+            onError={() => {
+                setShow(false);
+                onHide && onHide();     // notify parent so it can collapse layout
+            }}
             loading="lazy"
             decoding="async"
             aria-hidden={alt === '' ? 'true' : undefined}
@@ -20,10 +23,23 @@ function ImageOrNull({ src, alt = '', ...props }) {
         />
     );
 }
+
 const COVERS_BASE = "https://mnbookclub-images.s3.us-east-1.amazonaws.com";
 const imageUrl = (bookId) => `${COVERS_BASE}/${bookId}.jpg`;
 
+// --- Reviews ---
+const GET_REVIEW_STATS = gql`
+  query GetReviewStats($bookId: ID!) {
+    reviewStats(bookId: $bookId) {
+      count
+      averageRating
+    }
+  }
+`;
 
+
+
+// --- Modal (kept, with overlay fix done in CSS) ---
 function Modal({ book, onClose }) {
     useEffect(() => {
         const onKey = (e) => e.key === 'Escape' && onClose();
@@ -73,125 +89,183 @@ function Modal({ book, onClose }) {
     );
 }
 
+// --- Per-card component so we can react to no-cover state ---
+function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
+    const [hasCover, setHasCover] = useState(true);
+    const borrower = book.activeLoan?.receiver?.memberName || null;
+    const holdingMember = book.activeLoan?.holder?.memberName || null;
+
+    const isBorrowed = !!book.activeLoan?.receiver;
+    const canBorrow = isAuthed && !isBorrowed && !isAdmin && book.activeLoan?.status !== 'REQUESTED';
+    const amBorrower = (() => {
+        const me = auth.user?.memberId?.toString?.();
+        const borrowerId = book.activeLoan?.receiver?.memberId?.toString?.();
+        return isAuthed && !isAdmin && me && borrowerId === me;
+    })();
+
+
+    function ReviewBadgeInline({ bookId }) {
+        const { data, loading } = useQuery(GET_REVIEW_STATS, { variables: { bookId } });
+        const count = data?.reviewStats?.count ?? 0;
+        const avg = data?.reviewStats?.averageRating ?? 0;
+        const hasReviews = count > 0;
+
+        const to = hasReviews
+            ? `/books/${bookId}/reviews`       // go to list if there are reviews
+            : `/books/${bookId}/reviews/new`;  // go to write page if none
+
+        const label = hasReviews
+            ? `Reviews (${count}) • ★${avg.toFixed(1)}`
+            : 'Write review'; // or 'First review', 'Add review'
+
+        return (
+            <Link
+                to={to}
+                className="reviews-link as-button"
+                onClick={(e) => e.stopPropagation()}
+                aria-label={
+                    loading
+                        ? 'Loading reviews'
+                        : hasReviews
+                            ? `See ${count} reviews, average rating ${avg.toFixed(1)} stars`
+                            : 'Write the first review'
+                }
+            >
+                {loading ? 'Reviews…' : label}
+            </Link>
+        );
+    }
+
+    return (
+        <div
+            className={`book-card clickable ${hasCover ? '' : 'no-cover'}`}
+            onClick={() => setSelected(book)}
+        >
+            <div className="book-card__grid">
+                {/* Cover (auto-collapses when hidden) */}
+                <div className="book-card__cover">
+                    <ImageOrNull
+                        src={imageUrl(book.bookId)}
+                        alt=""
+                        className="book-image"
+                        onHide={() => setHasCover(false)}
+                    />
+                </div>
+
+                <div className="book-card__body">
+                    {/* ID first */}
+                    <div className="book-card__id">#{book.bookId}</div>
+
+                    {/* Title */}
+                    <div className="book-card__meta1" title={book.bookName}>
+                        {book.bookName}
+                    </div>
+
+                    {/* Meta: author (Kannada-friendly) */}
+                    <div className="book-card__meta">
+                        <span className="book-card__author">{book.authorName}</span>
+                    </div>
+
+                    {/* Status */}
+                    {(borrower || (!borrower && holdingMember)) && (
+                        <div className="book-card__status">
+                            {borrower ? (
+                                <span className="pill pill--borrowed">Borrower: {borrower}</span>
+                            ) : (
+                                <span className="pill">Holding: {holdingMember || "Unknown"}</span>
+                            )}
+                        </div>
+                    )}
+
+                    {/* Actions: Reviews next to a smaller Borrow/Return */}
+                    <div className="book-card__actions" onClick={(e) => e.stopPropagation()}>
+                        <ReviewBadgeInline bookId={book.bookId} />
+
+                        {isAuthed && isAdmin && (
+                            <button
+                                className="btn btn-ghost btn-sm action-primary"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigate(`/books/${book.bookId}/edit`, { state: { book } });
+                                }}
+                            >
+                                Edit
+                            </button>
+                        )}
+
+                        {canBorrow && (
+                            <button
+                                className="btn btn-primary btn-sm action-primary"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigate(`/books/${book.bookId}/borrow`, { state: { book } });
+                                }}
+                            >
+                                Borrow
+                            </button>
+                        )}
+
+                        {amBorrower && (
+                            <button
+                                className="btn btn-primary btn-sm action-primary"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    navigate(`/books/${book.bookId}/return`, { state: { book } });
+                                }}
+                            >
+                                Return
+                            </button>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 function BooksList() {
     const { loading, error, data } = useQuery(GET_BOOKS);
     const [selected, setSelected] = useState(null);
     const navigate = useNavigate();
     const auth = useAuth?.() ?? {};
     const isAuthed = !!auth.isAuthenticated || !!auth.user;
-    const isBorrowed = (book) => !!book.activeLoan?.receiver;
-
-
-    const isAdmin = (typeof auth.hasRole === 'function' && auth.hasRole('ADMIN')) || (auth.user?.role && String(auth.user.role).toUpperCase().includes('ADMIN'));
-    const canBorrow = (book) => isAuthed && !isBorrowed(book) && !isAdmin && book.activeLoan?.status !== 'REQUESTED';
-    const amBorrower = (book) => {
-        const me = auth.user?.memberId?.toString?.();
-
-        const borrowerId = book.activeLoan?.receiver?.memberId?.toString?.();
-
-         return isAuthed && !isAdmin && me && borrowerId === me;// your current file uses 'receiver' as borrower label
-    };
-
+    const isAdmin =
+        (typeof auth.hasRole === 'function' && auth.hasRole('ADMIN')) ||
+        (auth.user?.role && String(auth.user.role).toUpperCase().includes('ADMIN'));
 
     if (loading) return <p>Loading...</p>;
     if (error) return <p>Error: {error.message}</p>;
 
     return (
         <div>
-             {/* Info banner: sits below the logo and above the book list */}
+            {/* Info banner */}
             <div
-                    className="form-card"
-                 style={{
-                 margin: "0 0 12px 0",
-                          padding: "10px 12px",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 12
+                className="form-card"
+                style={{
+                    margin: "0 0 12px 0",
+                    padding: "10px 12px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 12
                 }}
-                 >
-
-                 <Link className="btn btn-primary" to="/how-to-borrow-return">Borrowing 101</Link>
-
-             </div>
-
-        <div className="books-grid compact">
-            {data.getBooks.map((book) => {
-                const borrower = book.activeLoan?.receiver?.memberName || null;
-                const holdingMember = book.activeLoan?.holder?.memberName || null;
-                return (
-                    <div
-                        key={book.bookId}
-                        className="book-card clickable"
-                        onClick={() => setSelected(book)}
-                    >
-                    <h3>{book.bookName}</h3>
-                            <p><strong>Book ID:</strong>  {book.bookId}</p>
-                            <div className="book-cover">
-                                <ImageOrNull
-                                    src={imageUrl(book.bookId)}
-                                    alt=""
-                                    className="book-image"
-                                />
-                            </div>
-                            <p><strong>Author:</strong> {book.authorName}</p>
-                            <p><strong>Owner:</strong> {book.owner ? book.owner.memberName : 'Donated'}</p>
-                            {borrower && (
-                                <p>
-                                    <strong>Borrower:</strong> {borrower}
-                                </p>
-                            )}
-                            {holdingMember && !borrower && (
-                                <p>
-                                    <strong>Holding Member:</strong> {holdingMember || 'Unknown'}
-                                </p>
-                            )}
-                            {isAuthed && isAdmin && (
-                                <div className="card-actions" onClick={(e) => e.stopPropagation()}>
-                                    <button
-                                        className="btn btn-edit"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            navigate(`/books/${book.bookId}/edit`, {state: {book}});
-                                        }}
-                                    >
-                                        Edit
-                                    </button>
-                                </div>
-                            )}
-                            {canBorrow(book) && (
-                                <div className="card-actions" onClick={(e) => e.stopPropagation()}>
-
-                                    <button
-                                        className="btn btn-primary"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            navigate(`/books/${book.bookId}/borrow`, { state: { book } });
-                                        }}
-                                    >
-                                        Borrow
-                                    </button>
-                                </div>
-                            )}
-                            {/* Return button only for the borrower */}
-
-                            {amBorrower(book) && (
-                                <div className="card-actions" onClick={(e) => e.stopPropagation()}>
-                                    <button
-                                        className="btn btn-primary"
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            navigate(`/books/${book.bookId}/return`, { state: { book } });
-                                        }}
-                                    >
-                                        Return
-                                    </button>
-                                </div>
-                            )}
-
-                        </div>
-                    );
-                })}
+            >
+                <Link className="btn btn-primary" to="/how-to-borrow-return">Borrowing 101</Link>
             </div>
+
+            <div className="books-grid compact">
+                {data.getBooks.map((book) => (
+                    <BookCard
+                        key={book.bookId}
+                        book={book}
+                        isAuthed={isAuthed}
+                        isAdmin={isAdmin}
+                        navigate={navigate}
+                        setSelected={setSelected}
+                        auth={auth}
+                    />
+                ))}
+            </div>
+
             {selected && <Modal book={selected} onClose={() => setSelected(null)} />}
         </div>
     );

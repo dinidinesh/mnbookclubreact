@@ -3,6 +3,7 @@
     --ink: #0f172a;
     --muted: #475569;
     --hover-bg: rgba(37,99,235,.08);
+    --gutter: 20px;
 }
 
 html, body { max-width: 100%; overflow-x: hidden; }
@@ -23,11 +24,25 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 
 .site-header__left .welcome{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    /*give some breathing room*/
+    flex: 0 0 auto !important;
     color: var(--muted);
     font-weight: 700;
     white-space: nowrap;
 }
 
+.site-header__right {
+    color: var(--muted);
+    font-weight: 700;align-items: center;
+    gap: 8px;
+    /*give some breathing room*/
+    flex: 0 0 auto !important;
+    margin-right: var(--gutter);
+    white-space: nowrap;
+}
 .nav__list{
     list-style: none; margin: 0; padding: 0;
     display: flex; align-items: center; gap: 10px; flex-wrap: wrap;

@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import "./Banner.css";
 export default function Banner() {
     return (
         <div
@@ -15,10 +16,10 @@ export default function Banner() {
         >
             {/* Banner Image */}
             <header className="site-banner site-banner--fixed">
-                <Link to="/" style={{ textDecoration: "none", color: "#111", fontWeight: 700 }}>
+                <Link to="/" style={{textDecoration: "none", color: "#111", fontWeight: 700}}>
                     <img src="banner_blue.jpg" alt="Banner" className="banner-image"/>
                 </Link>
             </header>
         </div>
-);
+    );
 }

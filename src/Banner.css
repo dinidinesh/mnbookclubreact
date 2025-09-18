@@ -1,0 +1,40 @@
+/* Responsive banner container aligned with page width */
+.site-banner {
+    max-width: 100%;           /* match your page/container width */
+    margin: 8px auto 14px;
+    padding: 0 12px;             /* inner gutter to line up with content */
+    box-sizing: border-box;
+
+    /* make the banner height scale with width and clip rounded corners */
+    aspect-ratio: 16 / 2;        /* tweak to your image shape */
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* make the link and image fill the banner box */
+.site-banner a {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.banner-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;           /* crop edges instead of stretching */
+    border-radius: 12px;         /* matches container radius */
+}
+
+/* slightly taller ratio on very small screens if you want */
+@media (max-width: 640px) {
+    .site-banner { aspect-ratio: 16 / 5; }
+}
+
+.banner-wrap {
+    background: linear-gradient(135deg, rgba(98,0,234,.08), rgba(98,0,234,.02));
+    border: 1px solid #eee;
+    border-radius: 12px;
+    padding: 4px;
+    margin: 6px auto;
+}
