@@ -9,9 +9,6 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      # (Optional) Set this secret in your repo to enable invalidation:
-      # Settings → Secrets and variables → Actions → New repository secret
-      # Name: CLOUDFRONT_DISTRIBUTION_ID   Value: E1ABCDEF2345
       CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
 
     steps:
@@ -23,40 +20,92 @@ jobs:
         with:
           node-version: 18
 
+      - name: Show Node & NPM
+        run: |
+          node -v
+          npm -v
+
       - name: Install Dependencies
         run: npm ci
 
-      # 🔎 Prints file:line:text for any \p{...} usage, then fails the job
-      - name: Find Unicode property escapes (\p{...}) in source
+      # ---------- SCAN (Bash): print filename:line:text for any \p{...} ----------
+      - name: Scan for Unicode property escapes (Bash)
         shell: bash
         run: |
           set -euo pipefail
+          echo "Scanning repo for literal '\\p{...}' patterns…"
 
-          # Search common source locations; skip build outputs
-          mapfile -t matches < <(grep -RIn -E '\\p\{[^}]+\}' \
-            --exclude-dir node_modules --exclude-dir build --exclude-dir dist --exclude-dir coverage \
-            --include='*.js' --include='*.jsx' --include='*.ts' --include='*.tsx' \
-            . || true)
+          # Build an include list (extensions you care about)
+          EXTS="-name '*.js' -o -name '*.jsx' -o -name '*.ts' -o -name '*.tsx' -o -name '*.mjs' -o -name '*.cjs'"
 
-          if ((${#matches[@]})); then
-            echo "Found ${#matches[@]} occurrences of Unicode property escapes:"
-            for m in "${matches[@]}"; do
-              # Each line is "file:line:text"
-              file="${m%%:*}"
-              rest="${m#*:}"
-              line="${rest%%:*}"
-              text="${rest#*:}"
+          # Find files (skip common output dirs), then grep with filename+line
+          # The regex searches for a backslash + 'p' + '{...}'
+          FOUND=0
+          while IFS= read -r -d '' FILE; do
+            # Use LC_ALL=C to avoid any locale surprises
+            if LC_ALL=C grep -nE '\\\\p\\{[^}]+\\}' "$FILE" >/dev/null 2>&1; then
+              # Print each hit with line number and the matching line
+              LC_ALL=C grep -nE '\\\\p\\{[^}]+\\}' "$FILE" | while IFS= read -r LINE; do
+                echo "$FILE:$LINE"
+              done
+              FOUND=1
+            fi
+          done < <(eval "find . -type d \\( -name node_modules -o -name build -o -name dist -o -name coverage \\) -prune -false -o \\( $EXTS \\) -print0")
 
-              # Print GitHub-annotated error and the matched line
-              echo "::error file=${file},line=${line}::${text}"
-            done
-
-            echo
-            echo "Tip: replace \\p{...} with a safe range (e.g. [\\u0300-\\u036f] for Latin combining marks)."
-            exit 1
+          if [ "$FOUND" -eq 1 ]; then
+            echo ""
+            echo "Tip: replace \\p{…} with a safe range (e.g. [\\u0300-\\u036f]) in your source."
           else
-            echo "No Unicode property escapes found."
+            echo "No \\p{…} patterns found by Bash scanner."
           fi
+
+      # ---------- SCAN (Node): print filename:line:text and fail if found ----------
+      - name: Scan for Unicode property escapes (Node)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node <<'NODE'
+          const fs = require('fs');
+          const path = require('path');
+
+          const IGNORED_DIRS = new Set(['node_modules', 'build', 'dist', 'coverage', '.git']);
+          const EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs']);
+
+          const hits = [];
+          const pattern = /\\p\{[^}]+\}/g;   // literal backslash-p-{...}
+
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              if (IGNORED_DIRS.has(entry.name)) continue;
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                walk(full);
+              } else {
+                const ext = path.extname(entry.name).toLowerCase();
+                if (!EXTENSIONS.has(ext)) continue;
+                const text = fs.readFileSync(full, 'utf8');
+                const lines = text.split(/\r?\n/);
+                for (let i = 0; i < lines.length; i++) {
+                  const line = lines[i];
+                  if (pattern.test(line)) {
+                    hits.push(`${full}:${i + 1}:${line}`);
+                  }
+                }
+              }
+            }
+          }
+
+          walk('.');
+
+          if (hits.length) {
+            console.log(`Found ${hits.length} occurrence(s) of \\p{…}:`);
+            for (const h of hits) console.log(h);
+            console.log('\nTip: replace \\p{…} with a safe range, e.g. [\\u0300-\\u036f].');
+            process.exit(1); // ❌ fail here to make it obvious
+          } else {
+            console.log('No \\p{…} patterns found by Node scanner.');
+          }
+          NODE
 
       - name: Build React App
         run: npm run build
@@ -85,7 +134,7 @@ jobs:
           AWS_REGION: ${{ secrets.AWS_REGION }}
           SOURCE_DIR: build
 
-      # (Optional) Invalidate CloudFront if a distribution ID is provided via secret
+      # Optional CloudFront invalidation (only runs if the secret is present)
       - name: Invalidate CloudFront Cache
         if: env.CLOUDFRONT_DISTRIBUTION_ID != ''
         run: |
