@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import useAuth from './hooks/useAuth';
 import { useQuery, gql } from '@apollo/client';
 import { GET_BOOKS } from './queries';
 import './BooksList.css';
+import Sanscript from '@sanskrit-coders/sanscript';
 
 function ImageOrNull({ src, alt = '', onHide, ...props }) {
     const [show, setShow] = useState(true);
@@ -14,7 +15,7 @@ function ImageOrNull({ src, alt = '', onHide, ...props }) {
             alt={alt}
             onError={() => {
                 setShow(false);
-                onHide && onHide();     // notify parent so it can collapse layout
+                onHide && onHide();
             }}
             loading="lazy"
             decoding="async"
@@ -27,7 +28,7 @@ function ImageOrNull({ src, alt = '', onHide, ...props }) {
 const COVERS_BASE = "https://mnbookclub-images.s3.us-east-1.amazonaws.com";
 const imageUrl = (bookId) => `${COVERS_BASE}/${bookId}.jpg`;
 
-// --- Reviews ---
+// Reviews badge
 const GET_REVIEW_STATS = gql`
   query GetReviewStats($bookId: ID!) {
     reviewStats(bookId: $bookId) {
@@ -37,9 +38,36 @@ const GET_REVIEW_STATS = gql`
   }
 `;
 
+// ----------------- helpers -----------------
+function norm(s) {
+    return (s ?? '')
+        .toString()
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/\p{Diacritic}+/gu, '')
+        .trim();
+}
 
+// Kannada → Latin (IAST) for matching English input
+function knToLatin(s) {
+    try {
+        return Sanscript.t(String(s || ''), 'kannada', 'iast') || '';
+    } catch {
+        return '';
+    }
+}
 
-// --- Modal (kept, with overlay fix done in CSS) ---
+// Debounce so we don’t filter on every keystroke frame
+function useDebounced(value, delay = 200) {
+    const [v, setV] = useState(value);
+    useEffect(() => {
+        const id = setTimeout(() => setV(value), delay);
+        return () => clearTimeout(id);
+    }, [value, delay]);
+    return v;
+}
+
+// ----------------- modal -----------------
 function Modal({ book, onClose }) {
     useEffect(() => {
         const onKey = (e) => e.key === 'Escape' && onClose();
@@ -89,7 +117,29 @@ function Modal({ book, onClose }) {
     );
 }
 
-// --- Per-card component so we can react to no-cover state ---
+// ----------------- inline search -----------------
+function SearchInput({ value, onChange }) {
+    return (
+        <input
+            type="text"
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            maxLength={30}
+            placeholder="Search by Book ID, Title (EN/ಕನ್ನಡ), or Author (EN/ಕನ್ನಡ)…"
+            aria-label="Search books"
+            style={{
+                flex: "0 0 260px",
+                minWidth: 220,
+                padding: "10px 12px",
+                borderRadius: 8,
+                border: "1px solid #ccc",
+                outline: "none"
+            }}
+        />
+    );
+}
+
+// ----------------- card -----------------
 function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
     const [hasCover, setHasCover] = useState(true);
     const borrower = book.activeLoan?.receiver?.memberName || null;
@@ -103,20 +153,14 @@ function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
         return isAuthed && !isAdmin && me && borrowerId === me;
     })();
 
-
     function ReviewBadgeInline({ bookId }) {
         const { data, loading } = useQuery(GET_REVIEW_STATS, { variables: { bookId } });
         const count = data?.reviewStats?.count ?? 0;
         const avg = data?.reviewStats?.averageRating ?? 0;
         const hasReviews = count > 0;
 
-        const to = hasReviews
-            ? `/books/${bookId}/reviews`       // go to list if there are reviews
-            : `/books/${bookId}/reviews/new`;  // go to write page if none
-
-        const label = hasReviews
-            ? `Reviews (${count}) • ★${avg.toFixed(1)}`
-            : 'Write review'; // or 'First review', 'Add review'
+        const to = hasReviews ? `/books/${bookId}/reviews` : `/books/${bookId}/reviews/new`;
+        const label = hasReviews ? `Reviews (${count}) • ★${avg.toFixed(1)}` : 'Write review';
 
         return (
             <Link
@@ -142,7 +186,6 @@ function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
             onClick={() => setSelected(book)}
         >
             <div className="book-card__grid">
-                {/* Cover (auto-collapses when hidden) */}
                 <div className="book-card__cover">
                     <ImageOrNull
                         src={imageUrl(book.bookId)}
@@ -153,20 +196,16 @@ function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
                 </div>
 
                 <div className="book-card__body">
-                    {/* ID first */}
                     <div className="book-card__id">#{book.bookId}</div>
 
-                    {/* Title */}
                     <div className="book-card__meta1" title={book.bookName}>
                         {book.bookName}
                     </div>
 
-                    {/* Meta: author (Kannada-friendly) */}
                     <div className="book-card__meta">
                         <span className="book-card__author">{book.authorName}</span>
                     </div>
 
-                    {/* Status */}
                     {(borrower || (!borrower && holdingMember)) && (
                         <div className="book-card__status">
                             {borrower ? (
@@ -177,7 +216,6 @@ function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
                         </div>
                     )}
 
-                    {/* Actions: Reviews next to a smaller Borrow/Return */}
                     <div className="book-card__actions" onClick={(e) => e.stopPropagation()}>
                         <ReviewBadgeInline bookId={book.bookId} />
 
@@ -223,22 +261,63 @@ function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
     );
 }
 
-function BooksList() {
-    const { loading, error, data } = useQuery(GET_BOOKS);
-    const [selected, setSelected] = useState(null);
-    const navigate = useNavigate();
-    const auth = useAuth?.() ?? {};
-    const isAuthed = !!auth.isAuthenticated || !!auth.user;
+// ----------------- page -----------------
+export default function BooksList() {
+    // hooks
+    const auth = useAuth();
+    const isAuthed = !!(auth?.isAuthenticated || auth?.user);
     const isAdmin =
-        (typeof auth.hasRole === 'function' && auth.hasRole('ADMIN')) ||
-        (auth.user?.role && String(auth.user.role).toUpperCase().includes('ADMIN'));
+        (typeof auth?.hasRole === 'function' && auth.hasRole('ADMIN')) ||
+        (auth?.user?.role && String(auth.user.role).toUpperCase().includes('ADMIN'));
+
+    const { loading, error, data } = useQuery(GET_BOOKS);
+    const navigate = useNavigate();
+
+    // search state (pure client-side)
+    const [query, setQuery] = useState('');
+    const debounced = useDebounced(query, 200);
+
+    // Precompute Latin “shadow” fields once per dataset
+    const allBooks = data?.getBooks ?? [];
+    const booksWithLatin = useMemo(() => {
+        return allBooks.map((b) => ({
+            ...b,
+            __latin: {
+                bookNameLatin: norm(knToLatin(b.bookName)),
+                authorNameLatin: norm(knToLatin(b.authorName)),
+            },
+        }));
+    }, [allBooks]);
+
+    // Final filtered list
+    const booksToRender = useMemo(() => {
+        const q = norm(debounced);
+        if (!q) return booksWithLatin;
+
+        return booksWithLatin.filter((b) => {
+            const id = norm(b.bookId);
+            const titleKn = norm(b.bookName);
+            const authorKn = norm(b.authorName);
+            const titleLat = b.__latin.bookNameLatin;
+            const authorLat = b.__latin.authorNameLatin;
+            return (
+                id.includes(q) ||
+                titleKn.includes(q) ||
+                authorKn.includes(q) ||
+                titleLat.includes(q) ||
+                authorLat.includes(q)
+            );
+        });
+    }, [booksWithLatin, debounced]);
+
+    const [selected, setSelected] = useState(null);
 
     if (loading) return <p>Loading...</p>;
-    if (error) return <p>Error: {error.message}</p>;
+    if (error)   return <p>Error: {error.message}</p>;
 
     return (
         <div>
-            {/* Info banner */}
+            {/* Single toolbar: Borrowing 101 + Search inline */}
             <div
                 className="form-card"
                 style={{
@@ -249,11 +328,18 @@ function BooksList() {
                     gap: 12
                 }}
             >
-                <Link className="btn btn-primary" to="/how-to-borrow-return">Borrowing 101</Link>
+
+
+                {/* expands to fill remaining space */}
+                <SearchInput value={query} onChange={setQuery} />
+
+                <Link className="btn btn-primary" to="/how-to-borrow-return">
+                    Borrowing 101
+                </Link>
             </div>
 
             <div className="books-grid compact">
-                {data.getBooks.map((book) => (
+                {booksToRender.map((book) => (
                     <BookCard
                         key={book.bookId}
                         book={book}
@@ -270,5 +356,3 @@ function BooksList() {
         </div>
     );
 }
-
-export default BooksList;

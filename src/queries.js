@@ -42,3 +42,17 @@ export const REQUEST_BORROW = gql`
     }
   }
 `;
+
+export const SEARCH_BOOKS = gql`
+  query SearchBooks($q: String, $offset: Int, $limit: Int) {
+    searchBooks(q: $q, offset: $offset, limit: $limit) {
+      bookId
+      bookName
+      authorName
+      bookDescription
+      owner { memberId memberName }
+      holdingMember { memberId memberName }
+      borrower { memberId memberName }
+    }
+  }
+`;
