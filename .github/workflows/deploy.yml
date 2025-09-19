@@ -29,6 +29,10 @@ jobs:
         run: |
           if grep -R --line-number "\\\\p{Diacritic}" src || true; then
             echo "::error:: Found \\p{Diacritic} in source. Please remove it (use [\\u0300-\\u036f])."
+            grep -RIn -E '\\p\{[^}]+\}' \
+            --exclude-dir node_modules --exclude-dir build --exclude-dir dist --exclude-dir coverage \
+            --include='*.js' --include='*.jsx' --include='*.ts' --include='*.tsx' \
+            src .
             exit 1
           fi
 
