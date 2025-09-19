@@ -25,6 +25,13 @@ jobs:
         run: |
           npm ci
 
+      - name: Sanity check for old Unicode regex
+        run: |
+          if grep -R --line-number "\\\\p{Diacritic}" src || true; then
+            echo "::error:: Found \\p{Diacritic} in source. Please remove it (use [\\u0300-\\u036f])."
+            exit 1
+          fi
+
       # (Optional) If you truly need this, keep it. Otherwise you can remove these two steps.
       # - name: Add Babel plugin
       #   run: npm install --save-dev @babel/plugin-proposal-private-property-in-object

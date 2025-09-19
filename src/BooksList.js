@@ -4,7 +4,6 @@ import useAuth from './hooks/useAuth';
 import { useQuery, gql } from '@apollo/client';
 import { GET_BOOKS } from './queries';
 import './BooksList.css';
-import Sanscript from '@sanskrit-coders/sanscript';
 
 function ImageOrNull({ src, alt = '', onHide, ...props }) {
     const [show, setShow] = useState(true);
@@ -13,10 +12,7 @@ function ImageOrNull({ src, alt = '', onHide, ...props }) {
         <img
             src={src}
             alt={alt}
-            onError={() => {
-                setShow(false);
-                onHide && onHide();
-            }}
+            onError={() => { setShow(false); onHide && onHide(); }}
             loading="lazy"
             decoding="async"
             aria-hidden={alt === '' ? 'true' : undefined}
@@ -38,24 +34,43 @@ const GET_REVIEW_STATS = gql`
   }
 `;
 
-// ----------------- helpers -----------------
+// ---------- helpers ----------
 function norm(s) {
     return (s ?? '')
         .toString()
         .toLowerCase()
         .normalize('NFKD')
-        // strip common combining marks (works across modern bundlers)
-        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[\u0300-\u036f]/g, '') // safe combining-mark strip
         .trim();
 }
 
-// Kannada → Latin (IAST) for matching English input
-function knToLatin(s) {
-    try {
-        return Sanscript.t(String(s || ''), 'kannada', 'iast') || '';
-    } catch {
-        return '';
-    }
+// Lazy-load Sanscript at runtime (safer for some bundlers)
+function useSanscript() {
+    const [t, setT] = useState(null);
+    useEffect(() => {
+        let mounted = true;
+        import('@sanskrit-coders/sanscript')
+            .then((mod) => {
+                if (!mounted) return;
+                // mod may be CommonJS or ESM—normalize to a function
+                const fn = (mod && (mod.t || mod.default?.t)) ? (mod.t || mod.default.t) : null;
+                setT(() => (fn || (() => '')));
+            })
+            .catch(() => setT(() => () => ''));
+        return () => { mounted = false; };
+    }, []);
+    return t;
+}
+
+// Kannada → Latin (IAST) using the lazy-loaded t()
+function useKnToLatin() {
+    const t = useSanscript();
+    return useMemo(() => {
+        return (s) => {
+            try { return t ? (t(String(s || ''), 'kannada', 'iast') || '') : ''; }
+            catch { return ''; }
+        };
+    }, [t]);
 }
 
 // Debounce so we don’t filter on every keystroke frame
@@ -68,7 +83,7 @@ function useDebounced(value, delay = 200) {
     return v;
 }
 
-// ----------------- modal -----------------
+// ---------- modal ----------
 function Modal({ book, onClose }) {
     useEffect(() => {
         const onKey = (e) => e.key === 'Escape' && onClose();
@@ -97,18 +112,10 @@ function Modal({ book, onClose }) {
     const title = book.bookName ?? book.book_name ?? 'Book';
 
     return (
-        <div
-            className="modal-overlay"
-            onClick={onClose}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="book-title"
-            aria-describedby="book-desc"
-        >
+        <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true"
+             aria-labelledby="book-title" aria-describedby="book-desc">
             <div className="modal" onClick={(e) => e.stopPropagation()} role="document">
-                <button className="modal-close" onClick={onClose} aria-label="Close">
-                    &times;
-                </button>
+                <button className="modal-close" onClick={onClose} aria-label="Close">&times;</button>
                 <h2 id="book-title" className="modal-title">{title}</h2>
                 <div className="modal-body" id="book-desc">
                     <p className="modal-desc">{description}</p>
@@ -118,7 +125,7 @@ function Modal({ book, onClose }) {
     );
 }
 
-// ----------------- inline search -----------------
+// ---------- inline search ----------
 function SearchInput({ value, onChange }) {
     return (
         <input
@@ -140,7 +147,7 @@ function SearchInput({ value, onChange }) {
     );
 }
 
-// ----------------- card -----------------
+// ---------- card ----------
 function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
     const [hasCover, setHasCover] = useState(true);
     const borrower = book.activeLoan?.receiver?.memberName || null;
@@ -182,76 +189,41 @@ function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
     }
 
     return (
-        <div
-            className={`book-card clickable ${hasCover ? '' : 'no-cover'}`}
-            onClick={() => setSelected(book)}
-        >
+        <div className={`book-card clickable ${hasCover ? '' : 'no-cover'}`} onClick={() => setSelected(book)}>
             <div className="book-card__grid">
                 <div className="book-card__cover">
-                    <ImageOrNull
-                        src={imageUrl(book.bookId)}
-                        alt=""
-                        className="book-image"
-                        onHide={() => setHasCover(false)}
-                    />
+                    <ImageOrNull src={imageUrl(book.bookId)} alt="" className="book-image" onHide={() => setHasCover(false)} />
                 </div>
 
                 <div className="book-card__body">
                     <div className="book-card__id">#{book.bookId}</div>
-
-                    <div className="book-card__meta1" title={book.bookName}>
-                        {book.bookName}
-                    </div>
-
-                    <div className="book-card__meta">
-                        <span className="book-card__author">{book.authorName}</span>
-                    </div>
+                    <div className="book-card__meta1" title={book.bookName}>{book.bookName}</div>
+                    <div className="book-card__meta"><span className="book-card__author">{book.authorName}</span></div>
 
                     {(borrower || (!borrower && holdingMember)) && (
                         <div className="book-card__status">
-                            {borrower ? (
-                                <span className="pill pill--borrowed">Borrower: {borrower}</span>
-                            ) : (
-                                <span className="pill">Holding: {holdingMember || "Unknown"}</span>
-                            )}
+                            {borrower ? <span className="pill pill--borrowed">Borrower: {borrower}</span>
+                                : <span className="pill">Holding: {holdingMember || "Unknown"}</span>}
                         </div>
                     )}
 
                     <div className="book-card__actions" onClick={(e) => e.stopPropagation()}>
                         <ReviewBadgeInline bookId={book.bookId} />
-
                         {isAuthed && isAdmin && (
-                            <button
-                                className="btn btn-ghost btn-sm action-primary"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    navigate(`/books/${book.bookId}/edit`, { state: { book } });
-                                }}
-                            >
+                            <button className="btn btn-ghost btn-sm action-primary"
+                                    onClick={(e) => { e.stopPropagation(); navigate(`/books/${book.bookId}/edit`, { state: { book } }); }}>
                                 Edit
                             </button>
                         )}
-
                         {canBorrow && (
-                            <button
-                                className="btn btn-primary btn-sm action-primary"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    navigate(`/books/${book.bookId}/borrow`, { state: { book } });
-                                }}
-                            >
+                            <button className="btn btn-primary btn-sm action-primary"
+                                    onClick={(e) => { e.stopPropagation(); navigate(`/books/${book.bookId}/borrow`, { state: { book } }); }}>
                                 Borrow
                             </button>
                         )}
-
                         {amBorrower && (
-                            <button
-                                className="btn btn-primary btn-sm action-primary"
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    navigate(`/books/${book.bookId}/return`, { state: { book } });
-                                }}
-                            >
+                            <button className="btn btn-primary btn-sm action-primary"
+                                    onClick={(e) => { e.stopPropagation(); navigate(`/books/${book.bookId}/return`, { state: { book } }); }}>
                                 Return
                             </button>
                         )}
@@ -262,7 +234,7 @@ function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
     );
 }
 
-// ----------------- page -----------------
+// ---------- page ----------
 export default function BooksList() {
     // hooks
     const auth = useAuth();
@@ -279,6 +251,7 @@ export default function BooksList() {
     const debounced = useDebounced(query, 200);
 
     // Precompute Latin “shadow” fields once per dataset
+    const knToLatin = useKnToLatin();
     const allBooks = data?.getBooks ?? [];
     const booksWithLatin = useMemo(() => {
         return allBooks.map((b) => ({
@@ -288,13 +261,12 @@ export default function BooksList() {
                 authorNameLatin: norm(knToLatin(b.authorName)),
             },
         }));
-    }, [allBooks]);
+    }, [allBooks, knToLatin]);
 
     // Final filtered list
     const booksToRender = useMemo(() => {
         const q = norm(debounced);
         if (!q) return booksWithLatin;
-
         return booksWithLatin.filter((b) => {
             const id = norm(b.bookId);
             const titleKn = norm(b.bookName);
@@ -318,25 +290,10 @@ export default function BooksList() {
 
     return (
         <div>
-            {/* Single toolbar: Borrowing 101 + Search inline */}
-            <div
-                className="form-card"
-                style={{
-                    margin: "0 0 12px 0",
-                    padding: "10px 12px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12
-                }}
-            >
-
-
-                {/* expands to fill remaining space */}
+            {/* Toolbar: Search + Borrowing 101 */}
+            <div className="form-card" style={{ margin: "0 0 12px 0", padding: "10px 12px", display: "flex", alignItems: "center", gap: 12 }}>
                 <SearchInput value={query} onChange={setQuery} />
-
-                <Link className="btn btn-primary" to="/how-to-borrow-return">
-                    Borrowing 101
-                </Link>
+                <Link className="btn btn-primary" to="/how-to-borrow-return">Borrowing 101</Link>
             </div>
 
             <div className="books-grid compact">
