@@ -61,6 +61,10 @@ export default function BookReviewsPage() {
                         {reviews.map((r) => (
                             <article key={r.reviewId} className="rvp-review">
                                 <header className="rvp-review__meta">
+                                    <span className="rvp-author">
+                                        {r.member?.memberName || "Anonymous"}
+                                    </span>
+                                    <span> wrote on </span>
                                     <time className="rvp-date">
                                         {new Date(r.createdAt).toLocaleDateString()}
                                     </time>

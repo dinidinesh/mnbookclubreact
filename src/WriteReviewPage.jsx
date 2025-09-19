@@ -52,7 +52,7 @@ export default function WriteReviewPage() {
         const input = { bookId, userId, content, rating };
         await createReview({ variables: { input } });
         alert("Thanks! Your review was submitted and is pending approval.");
-        nav(`/books/${bookId}/reviews`);
+        nav(`/`);
     };
 
     return (

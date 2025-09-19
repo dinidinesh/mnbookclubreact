@@ -14,7 +14,10 @@ export const GET_REVIEWS_BY_BOOK = gql`
   query ReviewsByBook($bookId: ID!, $approvedOnly: Boolean) {
     reviewsByBook(bookId: $bookId, approvedOnly: $approvedOnly) {
       reviewId
-      memberId
+      member{
+        memberId
+        memberName
+      }
       rating
       content
       createdAt
