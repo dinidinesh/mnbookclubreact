@@ -2,50 +2,66 @@ name: Deploy React App to S3
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
+  workflow_dispatch: {}
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
+      # (Optional) Set this secret in your repo to enable invalidation:
+      # Settings → Secrets and variables → Actions → New repository secret
+      # Name: CLOUDFRONT_DISTRIBUTION_ID   Value: E1ABCDEF2345
       CLOUDFRONT_DISTRIBUTION_ID: ${{ secrets.CLOUDFRONT_DISTRIBUTION_ID }}
 
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
       - name: Setup Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: 18
 
-      # ✅ Faster, reproducible installs than `npm install`
       - name: Install Dependencies
-        run: |
-          npm ci
+        run: npm ci
 
-      - name: Sanity check for old Unicode regex
+      # 🔎 Prints file:line:text for any \p{...} usage, then fails the job
+      - name: Find Unicode property escapes (\p{...}) in source
+        shell: bash
         run: |
-          if grep -R --line-number "\\\\p{Diacritic}" src || true; then
-            echo "::error:: Found \\p{Diacritic} in source. Please remove it (use [\\u0300-\\u036f])."
-            grep -RIn -E '\\p\{[^}]+\}' \
+          set -euo pipefail
+
+          # Search common source locations; skip build outputs
+          mapfile -t matches < <(grep -RIn -E '\\p\{[^}]+\}' \
             --exclude-dir node_modules --exclude-dir build --exclude-dir dist --exclude-dir coverage \
             --include='*.js' --include='*.jsx' --include='*.ts' --include='*.tsx' \
-            src .
-            exit 1
-          fi
+            . || true)
 
-      # (Optional) If you truly need this, keep it. Otherwise you can remove these two steps.
-      # - name: Add Babel plugin
-      #   run: npm install --save-dev @babel/plugin-proposal-private-property-in-object
-      # - name: Update Browserslist DB
-      #   run: npx update-browserslist-db@latest --no-update-notifier
+          if ((${#matches[@]})); then
+            echo "Found ${#matches[@]} occurrences of Unicode property escapes:"
+            for m in "${matches[@]}"; do
+              # Each line is "file:line:text"
+              file="${m%%:*}"
+              rest="${m#*:}"
+              line="${rest%%:*}"
+              text="${rest#*:}"
+
+              # Print GitHub-annotated error and the matched line
+              echo "::error file=${file},line=${line}::${text}"
+            done
+
+            echo
+            echo "Tip: replace \\p{...} with a safe range (e.g. [\\u0300-\\u036f] for Latin combining marks)."
+            exit 1
+          else
+            echo "No Unicode property escapes found."
+          fi
 
       - name: Build React App
         run: npm run build
 
-      # ✅ Upload index.html with no-cache so new deploys show instantly
+      # Upload index.html with no-cache so new deploys show instantly
       - name: Upload index.html (no-cache)
         uses: jakejarvis/s3-sync-action@v0.5.1
         with:
@@ -57,7 +73,7 @@ jobs:
           AWS_REGION: ${{ secrets.AWS_REGION }}
           SOURCE_DIR: build
 
-      # ✅ Upload all other hashed assets with long cache
+      # Upload all other hashed assets with long cache
       - name: Upload static assets (immutable)
         uses: jakejarvis/s3-sync-action@v0.5.1
         with:
@@ -69,11 +85,14 @@ jobs:
           AWS_REGION: ${{ secrets.AWS_REGION }}
           SOURCE_DIR: build
 
-      # (Optional) 🔔 If you have CloudFront in front of S3, enable this:
+      # (Optional) Invalidate CloudFront if a distribution ID is provided via secret
       - name: Invalidate CloudFront Cache
-        if:  env.CLOUDFRONT_DISTRIBUTION_ID != ''
-        run: aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" --paths "/*"
+        if: env.CLOUDFRONT_DISTRIBUTION_ID != ''
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "$CLOUDFRONT_DISTRIBUTION_ID" \
+            --paths "/*"
         env:
-           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
-           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-           AWS_REGION: ${{ secrets.AWS_REGION }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
