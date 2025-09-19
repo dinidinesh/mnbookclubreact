@@ -44,7 +44,8 @@ function norm(s) {
         .toString()
         .toLowerCase()
         .normalize('NFKD')
-        .replace(/\p{Diacritic}+/gu, '')
+        // strip common combining marks (works across modern bundlers)
+        .replace(/[\u0300-\u036f]/g, '')
         .trim();
 }
 
