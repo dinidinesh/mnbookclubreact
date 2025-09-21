@@ -28,85 +28,48 @@ jobs:
       - name: Install Dependencies
         run: npm ci
 
-      # ---------- SCAN (Bash): print filename:line:text for any \p{...} ----------
-      - name: Scan for Unicode property escapes (Bash)
+      # Show which React versions are actually installed
+      - name: npm ls react & react-dom
+        run: |
+          npm ls react react-dom || true
+
+  # Find any "import { use } from 'react'" in your OWN code
+      - name: Scan src for "import { use } from 'react'"
+        run: |
+          grep -RIn --include='*.js' --include='*.jsx' --include='*.ts' --include='*.tsx' \
+          -E "import\s*\{\s*use\s*(,|\})\s*from\s*['\"]react['\"]" src || echo "none"
+
+  # Find the culprit in node_modules and print package name@version + file:line
+      - name: Scan node_modules for "import { use } from 'react'"
         shell: bash
         run: |
           set -euo pipefail
-          echo "Scanning repo for literal '\\p{...}' patterns…"
-
-          # Build an include list (extensions you care about)
-          EXTS="-name '*.js' -o -name '*.jsx' -o -name '*.ts' -o -name '*.tsx' -o -name '*.mjs' -o -name '*.cjs'"
-
-          # Find files (skip common output dirs), then grep with filename+line
-          # The regex searches for a backslash + 'p' + '{...}'
-          FOUND=0
-          while IFS= read -r -d '' FILE; do
-            # Use LC_ALL=C to avoid any locale surprises
-            if LC_ALL=C grep -nE '\\\\p\\{[^}]+\\}' "$FILE" >/dev/null 2>&1; then
-              # Print each hit with line number and the matching line
-              LC_ALL=C grep -nE '\\\\p\\{[^}]+\\}' "$FILE" | while IFS= read -r LINE; do
-                echo "$FILE:$LINE"
-              done
-              FOUND=1
-            fi
-          done < <(eval "find . -type d \\( -name node_modules -o -name build -o -name dist -o -name coverage \\) -prune -false -o \\( $EXTS \\) -print0")
-
-          if [ "$FOUND" -eq 1 ]; then
-            echo ""
-            echo "Tip: replace \\p{…} with a safe range (e.g. [\\u0300-\\u036f]) in your source."
-          else
-            echo "No \\p{…} patterns found by Bash scanner."
+          MATCHES=$(grep -RIn -E "import\s*\{\s*use\s*(,|\})\s*from\s*['\"]react['\"]" node_modules || true)
+          if [ -z "$MATCHES" ]; then
+           echo "none"
+          exit 0
           fi
-
-      # ---------- SCAN (Node): print filename:line:text and fail if found ----------
-      - name: Scan for Unicode property escapes (Node)
-        shell: bash
-        run: |
-          set -euo pipefail
-          node <<'NODE'
-          const fs = require('fs');
-          const path = require('path');
-
-          const IGNORED_DIRS = new Set(['node_modules', 'build', 'dist', 'coverage', '.git']);
-          const EXTENSIONS = new Set(['.js', '.jsx', '.ts', '.tsx', '.mjs', '.cjs']);
-
-          const hits = [];
-          const pattern = /\\p\{[^}]+\}/g;   // literal backslash-p-{...}
-
-          function walk(dir) {
-            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-              if (IGNORED_DIRS.has(entry.name)) continue;
-              const full = path.join(dir, entry.name);
-              if (entry.isDirectory()) {
-                walk(full);
-              } else {
-                const ext = path.extname(entry.name).toLowerCase();
-                if (!EXTENSIONS.has(ext)) continue;
-                const text = fs.readFileSync(full, 'utf8');
-                const lines = text.split(/\r?\n/);
-                for (let i = 0; i < lines.length; i++) {
-                  const line = lines[i];
-                  if (pattern.test(line)) {
-                    hits.push(`${full}:${i + 1}:${line}`);
-                  }
-                }
-              }
-            }
-          }
-
-          walk('.');
-
-          if (hits.length) {
-            console.log(`Found ${hits.length} occurrence(s) of \\p{…}:`);
-            for (const h of hits) console.log(h);
-            console.log('\nTip: replace \\p{…} with a safe range, e.g. [\\u0300-\\u036f].');
-            process.exit(1); // ❌ fail here to make it obvious
-          } else {
-            console.log('No \\p{…} patterns found by Node scanner.');
-          }
-          NODE
-
+          echo "$MATCHES" | while IFS= read -r line; do
+          FILE="${line%%:*}"
+          REST="${line#*:}"
+          LINENO="${REST%%:*}"
+        # walk up to nearest package.json to get the package name/version
+          DIR="$FILE"
+          while [ "$DIR" != "/" ] && [ ! -f "$DIR/package.json" ]; do DIR="$(dirname "$DIR")"; done
+          if [ -f "$DIR/package.json" ]; then
+            NAME=$(node -p "require('${DIR.replace(/'/g, "'\\''")}').name || ''" 2>/dev/null || echo '')
+            VER=$(node -p "require('${DIR.replace(/'/g, "'\\''")}').version || ''" 2>/dev/null || echo '')
+            echo "::error file=$FILE,line=$LINENO::package ${NAME:-unknown}@${VER:-?} imports { use } from react"
+          else
+            echo "::error file=$FILE,line=$LINENO::(unknown package) imports { use } from react"
+          fi
+          # also print the matching line
+          sed -n "${LINENO}p" "$FILE"
+          echo
+          done
+          exit 1  # fail so it’s obvious which package to fix
+      
+      
       - name: Build React App
         run: npm run build
 
