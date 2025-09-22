@@ -27,6 +27,7 @@ function ImageOrNull({ src, alt = '', onHide, ...props }) {
 
 const COVERS_BASE = "https://mnbookclub-images.s3.us-east-1.amazonaws.com";
 const imageUrl = (bookId) => `${COVERS_BASE}/${bookId}.jpg`;
+const EMPTY = Object.freeze([]);
 
 // Reviews badge
 const GET_REVIEW_STATS = gql`
@@ -274,7 +275,7 @@ export default function BooksList() {
     const debounced = useDebounced(query, 200);
 
     // Precompute Latin “shadow” fields ONCE per dataset
-    const allBooks = data?.getBooks ?? [];
+    const allBooks = data?.getBooks || EMPTY;
     const booksWithLatin = useMemo(() => {
         return allBooks.map((b) => ({
             ...b,
