@@ -119,26 +119,31 @@ function Modal({ book, onClose }) {
 
 function SearchBar({ value, onChange }) {
     return (
-        <div className="form-card" style={{ margin: "0 0 12px 0", padding: 10 }}>
+        <div className="form-card" style={{margin: "0 0 12px 0", padding: 10}}>
             <input
                 type="text"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                placeholder="Search by Book ID, Title (EN/ಕನ್ನಡ), or Author (EN/ಕನ್ನಡ)…"
+                placeholder="Search by Book ID,Title or Author (EN/ಕನ್ನಡ)…"
                 aria-label="Search books"
                 style={{
-                    width: "100%",
+                    width: "30%",
                     padding: "10px 12px",
                     borderRadius: 8,
                     border: "1px solid #ccc",
                     outline: "none"
                 }}
             />
+
+            &nbsp;&nbsp;
+
+
+            <a className="btn btn-primary" href="/how-to-borrow-return">Borrowing 101</a>
         </div>
     );
 }
 
-function BookCard({ book, isAuthed, isAdmin, navigate, setSelected, auth }) {
+function BookCard({book, isAuthed, isAdmin, navigate, setSelected, auth }) {
     const [hasCover, setHasCover] = useState(true);
     const borrower = book.activeLoan?.receiver?.memberName || null;
     const holdingMember = book.activeLoan?.holder?.memberName || null;
@@ -315,18 +320,18 @@ export default function BooksList() {
     return (
         <div>
             {/* Borrowing 101 banner */}
-            <div
-                className="form-card"
-                style={{
-                    margin: "0 0 12px 0",
-                    padding: "10px 12px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 12
-                }}
-            >
-                <Link className="btn btn-primary" to="/how-to-borrow-return">Borrowing 101</Link>
-            </div>
+            {/*<div*/}
+            {/*    className="form-card"*/}
+            {/*    style={{*/}
+            {/*        margin: "0 0 12px 0",*/}
+            {/*        padding: "10px 12px",*/}
+            {/*        display: "flex",*/}
+            {/*        alignItems: "center",*/}
+            {/*        gap: 12*/}
+            {/*    }}*/}
+            {/*>*/}
+            {/*    <Link className="btn btn-primary" to="/how-to-borrow-return">Borrowing 101</Link>*/}
+            {/*</div>*/}
 
             {/* Search input (client-side, no network while typing) */}
             <SearchBar value={query} onChange={setQuery} />
