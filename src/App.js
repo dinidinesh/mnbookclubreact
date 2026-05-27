@@ -11,6 +11,7 @@ import ReturnPage from "./ReturnPage";
 import BorrowReturnHelp from "./BorrowReturnHelp";
 import BookReviewsPage from "./BooksReviewPage";
 import WriteReviewPage from "./WriteReviewPage";
+import Ebooks from './Ebooks';
 //import Forbidden from "./Forbidden";
 
 import RegisterForm from './RegisterForm';
@@ -35,6 +36,7 @@ function App() {
                     <Route path="/books/:bookId/borrow" element={<BorrowPage />} />
                     <Route path="/loans/:loanId/lend" element={<LendLoanPage />} />
                     <Route path="/books/:bookId/return" element={<ReturnPage />} />
+                    <Route path="/ebooks" element={<Ebooks />} />
                     {/* Admin-only routes */}
                     <Route element={<RequireAuth/>}>
                         <Route path="/books/:bookId/reviews" element={<BookReviewsPage />} />

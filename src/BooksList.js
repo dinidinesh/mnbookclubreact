@@ -138,7 +138,8 @@ function SearchBar({ value, onChange }) {
             &nbsp;&nbsp;
 
 
-            <a className="btn btn-primary" href="/how-to-borrow-return">Borrowing 101</a>
+            <a className="btn btn-primary" href="/how-to-borrow-return">Borrowing 101</a>&nbsp;&nbsp;
+            <a className="btn btn-primary" href="/ebooks">E-Books</a>
         </div>
     );
 }

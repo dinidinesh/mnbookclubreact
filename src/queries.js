@@ -56,3 +56,15 @@ export const SEARCH_BOOKS = gql`
     }
   }
 `;
+
+export const GET_EBOOKS = gql`
+  query GetEbooks {
+    getEbooks {
+      ebookId
+      fileName
+      fileSize
+      downloadUrl
+    }
+  }
+`;
+
